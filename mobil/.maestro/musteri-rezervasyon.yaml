@@ -1,0 +1,119 @@
+# Müşteri akışı: arama → sınıf seçimi → rezervasyon formu → test POS ile kapora → rezervasyon detayı ve mesajlar.
+# Çalıştırma: maestro test .maestro/musteri-rezervasyon.yaml  (--test-output-dir ile ekran görüntüleri o klasöre yazılır)
+appId: com.anahtarkiralama.mobil
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Aracı nereden alacaksınız?"
+    timeout: 20000
+# Yakın günler örnek veride dolu olduğundan 10 gün sonrası seçilir.
+- repeat:
+    while:
+      notVisible: { id: "gun-10" }
+    commands:
+      - swipe:
+          from: { id: "gunler" }
+          direction: LEFT
+- tapOn: { id: "gun-10" }
+- takeScreenshot: m01_arama
+- tapOn: { id: "ara" }
+- extendedWaitUntil:
+    visible: "Seç"
+    timeout: 20000
+- takeScreenshot: m02_sonuclar
+- tapOn: "Seç"
+- extendedWaitUntil:
+    visible: { id: "adSoyad" }
+    timeout: 20000
+- tapOn:
+    id: "adSoyad"
+    retryTapIfNoChange: false
+- inputText: "Deniz Arslan"
+- runFlow: klavye-kapat.yaml
+- tapOn:
+    id: "kimlik"
+    retryTapIfNoChange: false
+- inputText: "10000000146"
+- runFlow: klavye-kapat.yaml
+- tapOn:
+    id: "dogum"
+    retryTapIfNoChange: false
+- inputText: "11051994"
+- runFlow: klavye-kapat.yaml
+- tapOn:
+    id: "ehliyet"
+    retryTapIfNoChange: false
+- inputText: "02032014"
+- runFlow: klavye-kapat.yaml
+- scrollUntilVisible:
+    element: { id: "ehliyetNo" }
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: "ehliyetNo"
+    retryTapIfNoChange: false
+- inputText: "445566"
+- runFlow: klavye-kapat.yaml
+- scrollUntilVisible:
+    element: { id: "telefon" }
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: "telefon"
+    retryTapIfNoChange: false
+- inputText: "05320000000"
+- runFlow: klavye-kapat.yaml
+- scrollUntilVisible:
+    element: { id: "eposta" }
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: "eposta"
+    retryTapIfNoChange: false
+- inputText: "deniz@example.com"
+- runFlow: klavye-kapat.yaml
+- scrollUntilVisible:
+    element: { id: "adres" }
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: "adres"
+    retryTapIfNoChange: false
+- inputText: "Kozyatagi Mah. Kadikoy Istanbul"
+- runFlow: klavye-kapat.yaml
+- scrollUntilVisible:
+    element: { id: "aydinlatma" }
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: m03_form
+- tapOn: { id: "aydinlatma" }
+- scrollUntilVisible:
+    element: { id: "devam" }
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn: { id: "devam" }
+- extendedWaitUntil:
+    visible: { id: "rezervasyon-no" }
+    timeout: 20000
+- takeScreenshot: m04_odeme
+- tapOn: { id: "ode" }
+- extendedWaitUntil:
+    visible: { id: "odeme-tamam" }
+    timeout: 20000
+- takeScreenshot: m05_onay
+- scrollUntilVisible:
+    element: "Mesajlar"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: m06_mesajlar
+- tapOn: { id: "sekme-rezervasyonlar" }
+- extendedWaitUntil:
+    visible: "Rezervasyonlarım"
+    timeout: 10000
+- takeScreenshot: m07_liste
+- scrollUntilVisible:
+    element: "Rezervasyon ekle"
+- waitForAnimationToEnd:
+    timeout: 2000

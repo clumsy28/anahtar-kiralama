@@ -2,35 +2,28 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DurumEtiketi, Yukleniyor } from "@/components/ortak";
-import { bildir } from "@/lib/bildirim";
-import { db } from "@/lib/db";
 import { REZERVASYON_DURUMU, tl } from "@/lib/etiketler";
-import { fiyatHesapla } from "@/lib/fiyat";
-import { iptalUcreti } from "@/lib/kurallar";
+import { iptalBilgisi, musteriIptal, musteriRezervasyonuBul } from "@/lib/hizmet/musteri";
+import { HizmetHatasi } from "@/lib/hizmet/ortak";
 import { yaz } from "@/lib/zaman";
 
 export const metadata = { title: "Rezervasyonum" };
 
 type Sp = Promise<{ no?: string; tel?: string; iptal?: string }>;
 
-/** UC-05: müşteri rezervasyonunu numarası ve telefonunun son 4 hanesiyle bulur ve iptal edebilir (İG-06). */
+/** UC-05: müşteri rezervasyonunu numarası ve telefonunun son 4 hanesiyle bulur ve iptal edebilir (İG-06).
+ *  Mobil uygulamadaki "Rezervasyonlarım" ekranı aynı hizmet fonksiyonlarını kullanır (lib/hizmet/musteri.ts). */
 async function iptalEt(fd: FormData) {
   "use server";
   const no = String(fd.get("no") ?? "").trim().toUpperCase();
   const tel = String(fd.get("tel") ?? "").replace(/\D/g, "");
-  const rz = await db.rezervasyon.findUnique({ where: { rezervasyonNo: no }, include: { musteri: true, sinif: true, odemeler: true } });
-  if (!rz || !rz.musteri.telefon.replace(/\D/g, "").endsWith(tel) || tel.length !== 4) redirect(`/rezervasyonum?no=${no}`);
-  if (!["ONAYLANDI", "BEKLEMEDE"].includes(rz.durum) || rz.alisZamani.getTime() < Date.now()) redirect(`/rezervasyonum?no=${no}&tel=${tel}`);
-  const gunluk = fiyatHesapla({ gunlukFiyat: Number(rz.sinif.gunlukFiyat), depozito: 0, gunlukKmLimiti: 150 }, rz.alisZamani, rz.iadeZamani).gunlukFiyat;
-  const ucret = iptalUcreti(rz.alisZamani, gunluk);
-  const kapora = rz.odemeler.filter((o) => o.tur === "KAPORA" && o.durum === "BASARILI").reduce((t, o) => t + Number(o.tutar), 0);
-  const iade = Math.max(0, kapora - ucret);
-  await db.$transaction(async (tx) => {
-    await tx.rezervasyon.update({ where: { id: rz.id }, data: { durum: "IPTAL", iptalZamani: new Date(), iptalNedeni: ucret ? `Müşteri iptali (son 24 saat, ${tl(ucret)} kesinti)` : "Müşteri iptali (ücretsiz)" } });
-    if (iade > 0) await tx.odeme.create({ data: { rezervasyonId: rz.id, tur: "KAPORA", tutar: iade, yontem: "KART", durum: "IADE", posReferans: "IADE-TEST" } });
-    await bildir(tx, { musteriId: rz.musteriId, telefon: rz.musteri.telefon, eposta: rz.musteri.eposta, konu: `Rezervasyon iptal edildi: ${no}`,
-      icerik: `${no} numaralı rezervasyonunuz iptal edildi. ${iade > 0 ? `${tl(iade)} kartınıza 7 gün içinde iade edilecektir.` : ""}` });
-  });
+  if (!(await musteriRezervasyonuBul(no, tel))) redirect(`/rezervasyonum?no=${no}`);
+  try {
+    await musteriIptal(no);
+  } catch (e) {
+    if (e instanceof HizmetHatasi) redirect(`/rezervasyonum?no=${no}&tel=${tel}`);
+    throw e;
+  }
   redirect(`/rezervasyonum?no=${no}&tel=${tel}&iptal=1`);
 }
 
@@ -41,13 +34,11 @@ async function Sonuc({ searchParams }: { searchParams: Sp }) {
   const temizTel = tel.replace(/\D/g, "");
   let icerik: React.ReactNode = null;
   if (temizNo && temizTel.length === 4) {
-    const rz = await db.rezervasyon.findUnique({ where: { rezervasyonNo: temizNo }, include: { musteri: true, sinif: true, alisSube: true, iadeSube: true } });
-    if (!rz || !rz.musteri.telefon.replace(/\D/g, "").endsWith(temizTel)) {
+    const rz = await musteriRezervasyonuBul(temizNo, temizTel);
+    if (!rz) {
       icerik = <div className="hata-kutusu">Bu numara ve telefon bilgisiyle eşleşen bir rezervasyon bulunamadı.</div>;
     } else {
-      const gunluk = fiyatHesapla({ gunlukFiyat: Number(rz.sinif.gunlukFiyat), depozito: 0, gunlukKmLimiti: 150 }, rz.alisZamani, rz.iadeZamani).gunlukFiyat;
-      const ucret = iptalUcreti(rz.alisZamani, gunluk);
-      const iptalEdilebilir = ["ONAYLANDI", "BEKLEMEDE"].includes(rz.durum) && rz.alisZamani > new Date();
+      const { iptalEdilebilir, ucret } = iptalBilgisi(rz);
       icerik = (
         <div className="blok" style={{ marginTop: 18 }}>
           {iptal && <div className="basari-kutusu" style={{ marginBottom: 12 }}>Rezervasyonunuz iptal edildi. Bilgilendirme mesajı gönderildi.</div>}

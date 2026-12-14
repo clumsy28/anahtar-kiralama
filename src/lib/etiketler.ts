@@ -29,7 +29,7 @@ export const CEZA_DURUMU: Record<string, [string, Renk]> = {
 };
 
 export const CEZA_TURU: Record<string, string> = { TRAFIK: "Trafik cezası", HGS_OGS: "HGS / OGS ihlali", OTOPARK: "Otopark" };
-export const KANAL: Record<string, string> = { WEB: "Web sitesi", TELEFON: "Telefon", OFIS: "Ofise gelen", ACENTE: "Acente / otel", KURUMSAL: "Kurumsal anlaşma" };
+export const KANAL: Record<string, string> = { WEB: "Web sitesi", MOBIL: "Mobil uygulama", TELEFON: "Telefon", OFIS: "Ofise gelen", ACENTE: "Acente / otel", KURUMSAL: "Kurumsal anlaşma" };
 export const ROL: Record<string, string> = { DANISMAN: "Şube danışmanı", VALE: "Vale", OPERASYON: "Operasyon sorumlusu", YONETICI: "Yönetici" };
 export const HASAR_TURU: Record<string, string> = { CIZIK: "Çizik", GOCUK: "Göçük", KIRIK: "Kırık", CAM: "Cam", IC_MEKAN: "İç mekân", DIGER: "Diğer" };
 export const BAKIM_TURU: Record<string, string> = {

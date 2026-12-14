@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/ortak";
 import { db } from "@/lib/db";
@@ -28,6 +29,7 @@ async function YanMenu() {
       <Logo alt="Anahtar Kiralama Yönetim Sistemi" ad="AKYS" href="/panel" />
       <YanMenuBaglantilari ogeler={ogeler} />
       <div className="alt-bilgi">
+        <Link href="/uygulama" className="mobil-baglanti">Mobil uygulama (teslim ve iade)</Link>
         <div><strong>{k.adSoyad}</strong>{ROL[k.rol]}, {k.subeAd}</div>
         <form action={cikisYap}><button type="submit">Çıkış yap</button></form>
       </div>

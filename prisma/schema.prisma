@@ -48,6 +48,7 @@ enum AracDurumu {
 
 enum Kanal {
   WEB
+  MOBIL
   TELEFON
   OFIS
   ACENTE

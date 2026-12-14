@@ -171,6 +171,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
 .yan nav a b { font-size: 12px; background: var(--sinyal); color: var(--asfalt); border-radius: 999px; padding: 1px 7px 0; }
 .yan .alt-bilgi { margin-top: auto; font-size: 13px; color: #A9B2BC; border-top: 1px solid #39414B; padding-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .yan .alt-bilgi strong { color: var(--beyaz); display: block; font-size: 14px; }
+.yan .alt-bilgi .mobil-baglanti { color: #C9D0D7; font-weight: 600; }
 .yan .alt-bilgi button { background: none; border: 0; color: #C9D0D7; cursor: pointer; text-align: left; padding: 0; font-weight: 600; }
 .icerik { padding: 22px 28px 40px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .ust-satir { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -327,3 +328,17 @@ table.liste .sag { text-align: right; }
   .izgara2, .izgara3, .arama, .bilgi-izgara { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------------- mobil uygulama indirme sayfası */
+.giris-metni { font-size: 16.5px; color: var(--gri); margin-bottom: 4px; }
+.mobil-kartlar { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0 28px; align-items: start; }
+.mobil-kartlar .blok { display: flex; flex-direction: column; gap: 12px; }
+.mobil-kartlar .blok h2 { margin: 0; }
+.mobil-kartlar .dugme { align-self: flex-start; }
+.mobil-kartlar ol { padding-left: 20px; font-size: 14px; display: grid; gap: 4px; }
+.qr-satir { display: flex; gap: 14px; align-items: center; font-size: 14px; color: var(--gri); }
+.qr { width: 132px; flex: none; border: 1px solid var(--cizgi); border-radius: 6px; overflow: hidden; }
+.qr svg { display: block; width: 100%; height: auto; }
+.kucuk-not { font-size: 13.5px; color: var(--gri); }
+.ozet { font-size: 12px; color: var(--gri); word-break: break-all; }
+@media (max-width: 720px) { .mobil-kartlar { grid-template-columns: 1fr; } }

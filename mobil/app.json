@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Anahtar",
+    "slug": "anahtar-kiralama",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/ikon.png",
+    "scheme": "anahtar",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F2F4F6",
+    "ios": {
+      "bundleIdentifier": "com.anahtarkiralama.mobil",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": { "CFBundleDisplayName": "Anahtar", "CFBundleDevelopmentRegion": "tr" }
+    },
+    "android": {
+      "package": "com.anahtarkiralama.mobil",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-on.png",
+        "backgroundColor": "#0B4F9C",
+        "monochromeImage": "./assets/android-tek-renk.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      ["expo-splash-screen", { "image": "./assets/acilis.png", "imageWidth": 132, "backgroundColor": "#0B4F9C", "resizeMode": "contain" }],
+      ["expo-image-picker", {
+        "cameraPermission": "Teslim ve iade belgesine aracın fotoğrafını eklemek için kamerayı kullanır.",
+        "photosPermission": "Teslim ve iade belgesine galeriden araç fotoğrafı eklemek için fotoğraflarınıza erişir.",
+        "microphonePermission": false
+      }],
+      "./eklentiler/imza.js"
+    ],
+    "extra": {}
+  }
+}

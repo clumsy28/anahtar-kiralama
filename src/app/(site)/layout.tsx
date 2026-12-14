@@ -10,6 +10,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           <Link href="/#ara">Araç ara</Link>
           <Link href="/kosullar">Kiralama koşulları</Link>
           <Link href="/rezervasyonum">Rezervasyonum</Link>
+          <Link href="/uygulama">Mobil uygulama</Link>
           <Link href="/kimlik">Kurumsal kimlik</Link>
         </nav>
         <Link href="/giris" className="tel">Personel girişi</Link>
@@ -27,7 +28,8 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         </div>
         <div>
           <strong>Müşteri</strong>
-          <Link href="/rezervasyonum">Rezervasyonu görüntüle veya iptal et</Link>
+          <Link href="/rezervasyonum">Rezervasyonu görüntüle veya iptal et</Link><br />
+          <Link href="/uygulama">Android ve iPhone uygulaması</Link>
         </div>
         <p className="prototip-notu">
           Bu site, Nişantaşı Üniversitesi EYON203 Sistem Analizi ve Tasarımı dersi kapsamında hazırlanmış bir prototiptir.

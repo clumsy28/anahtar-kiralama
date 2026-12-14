@@ -1,0 +1,18 @@
+# Alt akış: klavyeyi kapatır. iOS'ta sayı klavyesinin kapat tuşu olmadığından uygulamadaki "Bitti" çubuğu kullanılır.
+appId: com.anahtarkiralama.mobil
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "(Bitti|done|Done)"
+          optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+# Klavye kapanırken form yeniden yerleşir; sonraki dokunuşun doğru alana gitmesi için animasyon beklenir.
+- waitForAnimationToEnd:
+    timeout: 3000
