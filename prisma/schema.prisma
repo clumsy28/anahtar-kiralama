@@ -1,0 +1,516 @@
+// Kavşak Kiralama Yönetim Sistemi (KKYS) – veritabanı şeması
+// Tablo ve sütun adları raporun 7. ve 8. bölümündeki VİD ile birebir aynıdır (snake_case).
+// Çifte rezervasyon engeli, CHECK kısıtları ve btree_gist eklentisi ilk göçün (migration) sonuna
+// elle eklenen SQL ile tanımlanır; Prisma şeması bu kısıtları ifade edemez.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ------------------------------------------------------------------ sayılan türler (enum)
+enum SubeTuru {
+  SUBE
+  TESLIM_NOKTASI
+
+  @@map("sube_turu")
+}
+
+enum PersonelRolu {
+  DANISMAN
+  VALE
+  OPERASYON
+  YONETICI
+
+  @@map("personel_rolu")
+}
+
+enum MusteriTuru {
+  BIREYSEL
+  KURUMSAL
+
+  @@map("musteri_turu")
+}
+
+enum AracDurumu {
+  MUSAIT
+  HAZIRLIKTA
+  KIRADA
+  BAKIMDA
+  PASIF
+
+  @@map("arac_durumu")
+}
+
+enum Kanal {
+  WEB
+  TELEFON
+  OFIS
+  ACENTE
+  KURUMSAL
+
+  @@map("kanal")
+}
+
+enum RezervasyonDurumu {
+  BEKLEMEDE
+  ONAYLANDI
+  KIRADA
+  TAMAMLANDI
+  IPTAL
+  GELMEDI
+
+  @@map("rezervasyon_durumu")
+}
+
+enum UcretTipi {
+  GUNLUK
+  TEK_SEFER
+
+  @@map("ucret_tipi")
+}
+
+enum KiralamaDurumu {
+  ACIK
+  KAPANDI
+
+  @@map("kiralama_durumu")
+}
+
+enum FormTipi {
+  TESLIM
+  IADE
+
+  @@map("form_tipi")
+}
+
+enum HasarTuru {
+  CIZIK
+  GOCUK
+  KIRIK
+  CAM
+  IC_MEKAN
+  DIGER
+
+  @@map("hasar_turu")
+}
+
+enum HasarDurumu {
+  ACIK
+  ONARILDI
+
+  @@map("hasar_durumu")
+}
+
+enum OdemeTuru {
+  KAPORA
+  KIRA
+  EK_UCRET
+  PROVIZYON
+  PROVIZYON_IADE
+  CEZA
+
+  @@map("odeme_turu")
+}
+
+enum OdemeYontemi {
+  KART
+  NAKIT
+  HAVALE
+
+  @@map("odeme_yontemi")
+}
+
+enum OdemeDurumu {
+  BASARILI
+  BASARISIZ
+  IADE
+
+  @@map("odeme_durumu")
+}
+
+enum CezaTuru {
+  TRAFIK
+  HGS_OGS
+  OTOPARK
+
+  @@map("ceza_turu")
+}
+
+enum CezaDurumu {
+  KAYDEDILDI
+  ESLESTIRILDI
+  ITIRAZ_EDILDI
+  BILDIRILDI
+  TAHSIL_EDILDI
+  IPTAL_EDILDI
+  FIRMADA_KALDI
+
+  @@map("ceza_durumu")
+}
+
+enum BakimTuru {
+  PERIYODIK
+  MUAYENE
+  TRAFIK_SIGORTASI
+  KASKO
+  LASTIK
+  ONARIM
+
+  @@map("bakim_turu")
+}
+
+enum BildirimKanali {
+  SMS
+  EPOSTA
+
+  @@map("bildirim_kanali")
+}
+
+// ------------------------------------------------------------------ varlıklar
+model Sube {
+  id       Int      @id @default(autoincrement()) @map("sube_id")
+  ad       String   @db.VarChar(60)
+  tur      SubeTuru
+  adres    String
+  telefon  String?  @db.VarChar(15)
+  saatler  String?  @db.VarChar(80)
+  siralama Int      @default(0)
+
+  personeller        Personel[]
+  araclar            Arac[]
+  alisRezervasyonlar Rezervasyon[] @relation("alis_subesi")
+  iadeRezervasyonlar Rezervasyon[] @relation("iade_subesi")
+
+  @@map("sube")
+}
+
+model Personel {
+  id          Int          @id @default(autoincrement()) @map("personel_id")
+  subeId      Int          @map("sube_id")
+  adSoyad     String       @map("ad_soyad") @db.VarChar(80)
+  rol         PersonelRolu
+  eposta      String       @unique @db.VarChar(120)
+  parolaOzeti String       @map("parola_ozeti") @db.VarChar(255)
+  aktif       Boolean      @default(true)
+
+  sube      Sube           @relation(fields: [subeId], references: [id], onDelete: Restrict)
+  formlar   KontrolFormu[]
+  gunlukler IslemGunlugu[]
+
+  @@map("personel")
+}
+
+model Musteri {
+  id             Int         @id @default(autoincrement()) @map("musteri_id")
+  tur            MusteriTuru
+  adUnvan        String      @map("ad_unvan") @db.VarChar(120)
+  // T.C. kimlik / pasaport / vergi no AES-GCM ile şifreli tutulur; tekillik HMAC özeti üzerinden sağlanır.
+  kimlikVergiNo  String      @map("kimlik_vergi_no")
+  kimlikOzeti    String      @unique @map("kimlik_ozeti") @db.VarChar(64)
+  kimlikSon4     String      @map("kimlik_son4") @db.VarChar(4)
+  telefon        String      @db.VarChar(15)
+  eposta         String?     @db.VarChar(120)
+  adres          String?
+  karaListe      Boolean     @default(false) @map("kara_liste")
+  karaListeNotu  String?     @map("kara_liste_notu")
+  kvkkOnayZamani DateTime?   @map("kvkk_onay_zamani") @db.Timestamptz(6)
+  kampanyaOnayi  Boolean     @default(false) @map("kampanya_onayi")
+  kayitZamani    DateTime    @default(now()) @map("kayit_zamani") @db.Timestamptz(6)
+
+  suruculer      Surucu[]
+  rezervasyonlar Rezervasyon[]
+  bildirimler    Bildirim[]
+
+  @@map("musteri")
+}
+
+model Surucu {
+  id            Int      @id @default(autoincrement()) @map("surucu_id")
+  musteriId     Int      @map("musteri_id")
+  adSoyad       String   @map("ad_soyad") @db.VarChar(80)
+  kimlikNo      String   @map("kimlik_no")
+  dogumTarihi   DateTime @map("dogum_tarihi") @db.Date
+  ehliyetNo     String   @map("ehliyet_no") @db.VarChar(20)
+  ehliyetTarihi DateTime @map("ehliyet_tarihi") @db.Date
+
+  musteri        Musteri          @relation(fields: [musteriId], references: [id], onDelete: Restrict)
+  kiralamalar    KiralamaSurucu[]
+  rezervasyonlar Rezervasyon[]
+
+  @@map("surucu")
+}
+
+model AracSinifi {
+  id             Int     @id @default(autoincrement()) @map("sinif_id")
+  ad             String  @unique @db.VarChar(40)
+  ornekler       String  @db.VarChar(120)
+  ozellikler     String  @db.VarChar(120)
+  gunlukFiyat    Decimal @map("gunluk_fiyat") @db.Decimal(10, 2)
+  depozito       Decimal @db.Decimal(10, 2)
+  gunlukKmLimiti Int     @map("gunluk_km_limiti")
+  kmAsimUcreti   Decimal @map("km_asim_ucreti") @db.Decimal(10, 2)
+  minYas         Int     @map("min_yas") @db.SmallInt
+  minEhliyetYili Int     @map("min_ehliyet_yili") @db.SmallInt
+  siralama       Int     @default(0)
+
+  araclar        Arac[]
+  rezervasyonlar Rezervasyon[]
+
+  @@map("arac_sinifi")
+}
+
+model Arac {
+  id          Int        @id @default(autoincrement()) @map("arac_id")
+  sinifId     Int        @map("sinif_id")
+  subeId      Int        @map("sube_id")
+  plaka       String     @unique @db.VarChar(12)
+  markaModel  String     @map("marka_model") @db.VarChar(60)
+  modelYili   Int        @map("model_yili") @db.SmallInt
+  yakitVites  String     @map("yakit_vites") @db.VarChar(30)
+  renk        String?    @db.VarChar(20)
+  km          Int
+  durum       AracDurumu @default(MUSAIT)
+  hgsEtiketNo String?    @map("hgs_etiket_no") @db.VarChar(20)
+  gpsCihazNo  String     @map("gps_cihaz_no") @db.VarChar(30)
+
+  sinif          AracSinifi    @relation(fields: [sinifId], references: [id], onDelete: Restrict)
+  sube           Sube          @relation(fields: [subeId], references: [id], onDelete: Restrict)
+  rezervasyonlar Rezervasyon[]
+  hasarlar       Hasar[]
+  cezalar        Ceza[]
+  bakimlar       Bakim[]
+
+  @@map("arac")
+}
+
+model Rezervasyon {
+  id              Int               @id @default(autoincrement()) @map("rezervasyon_id")
+  rezervasyonNo   String            @unique @map("rezervasyon_no") @db.VarChar(12)
+  musteriId       Int               @map("musteri_id")
+  surucuId        Int?              @map("surucu_id")
+  sinifId         Int               @map("sinif_id")
+  aracId          Int?              @map("arac_id")
+  alisSubeId      Int               @map("alis_sube_id")
+  iadeSubeId      Int               @map("iade_sube_id")
+  alisZamani      DateTime          @map("alis_zamani") @db.Timestamptz(6)
+  iadeZamani      DateTime          @map("iade_zamani") @db.Timestamptz(6)
+  kanal           Kanal
+  tutar           Decimal           @db.Decimal(10, 2)
+  durum           RezervasyonDurumu @default(BEKLEMEDE)
+  olusturmaZamani DateTime          @default(now()) @map("olusturma_zamani") @db.Timestamptz(6)
+  iptalZamani     DateTime?         @map("iptal_zamani") @db.Timestamptz(6)
+  iptalNedeni     String?           @map("iptal_nedeni")
+
+  musteri   Musteri             @relation(fields: [musteriId], references: [id], onDelete: Restrict)
+  surucu    Surucu?             @relation(fields: [surucuId], references: [id], onDelete: Restrict)
+  sinif     AracSinifi          @relation(fields: [sinifId], references: [id], onDelete: Restrict)
+  arac      Arac?               @relation(fields: [aracId], references: [id], onDelete: Restrict)
+  alisSube  Sube                @relation("alis_subesi", fields: [alisSubeId], references: [id], onDelete: Restrict)
+  iadeSube  Sube                @relation("iade_subesi", fields: [iadeSubeId], references: [id], onDelete: Restrict)
+  hizmetler RezervasyonHizmet[]
+  kiralama  Kiralama?
+  odemeler  Odeme[]
+
+  @@index([sinifId, alisZamani, iadeZamani])
+  @@index([aracId])
+  @@map("rezervasyon")
+}
+
+model EkHizmet {
+  id        Int       @id @default(autoincrement()) @map("hizmet_id")
+  ad        String    @db.VarChar(60)
+  aciklama  String    @db.VarChar(160)
+  fiyat     Decimal   @db.Decimal(10, 2)
+  ucretTipi UcretTipi @map("ucret_tipi")
+
+  rezervasyonlar RezervasyonHizmet[]
+
+  @@map("ek_hizmet")
+}
+
+model RezervasyonHizmet {
+  rezervasyonId Int     @map("rezervasyon_id")
+  hizmetId      Int     @map("hizmet_id")
+  adet          Int     @db.SmallInt
+  birimFiyat    Decimal @map("birim_fiyat") @db.Decimal(10, 2)
+
+  rezervasyon Rezervasyon @relation(fields: [rezervasyonId], references: [id], onDelete: Cascade)
+  hizmet      EkHizmet    @relation(fields: [hizmetId], references: [id], onDelete: Restrict)
+
+  @@id([rezervasyonId, hizmetId])
+  @@map("rezervasyon_hizmet")
+}
+
+model Kiralama {
+  id                  Int            @id @default(autoincrement()) @map("kiralama_id")
+  rezervasyonId       Int            @unique @map("rezervasyon_id")
+  sozlesmeNo          String         @unique @map("sozlesme_no") @db.VarChar(12)
+  kabisBildirimNo     String?        @map("kabis_bildirim_no") @db.VarChar(30)
+  kabisBildirimZamani DateTime?      @map("kabis_bildirim_zamani") @db.Timestamptz(6)
+  smsOnayZamani       DateTime?      @map("sms_onay_zamani") @db.Timestamptz(6)
+  toplamTutar         Decimal        @map("toplam_tutar") @db.Decimal(10, 2)
+  durum               KiralamaDurumu @default(ACIK)
+  depozitoIadeZamani  DateTime?      @map("depozito_iade_zamani") @db.Timestamptz(6)
+
+  rezervasyon Rezervasyon      @relation(fields: [rezervasyonId], references: [id], onDelete: Restrict)
+  suruculer   KiralamaSurucu[]
+  formlar     KontrolFormu[]
+  cezalar     Ceza[]
+
+  @@map("kiralama")
+}
+
+model KiralamaSurucu {
+  kiralamaId Int     @map("kiralama_id")
+  surucuId   Int     @map("surucu_id")
+  anaSurucu  Boolean @map("ana_surucu")
+
+  kiralama Kiralama @relation(fields: [kiralamaId], references: [id], onDelete: Cascade)
+  surucu   Surucu   @relation(fields: [surucuId], references: [id], onDelete: Restrict)
+
+  @@id([kiralamaId, surucuId])
+  @@map("kiralama_surucu")
+}
+
+model KontrolFormu {
+  id            Int      @id @default(autoincrement()) @map("form_id")
+  kiralamaId    Int      @map("kiralama_id")
+  personelId    Int      @map("personel_id")
+  tip           FormTipi
+  zaman         DateTime @db.Timestamptz(6)
+  km            Int
+  yakitSeviyesi Int      @map("yakit_seviyesi") @db.SmallInt
+  imzaDosyasi   String?  @map("imza_dosyasi")
+  notlar        String?
+
+  kiralama    Kiralama   @relation(fields: [kiralamaId], references: [id], onDelete: Restrict)
+  personel    Personel   @relation(fields: [personelId], references: [id], onDelete: Restrict)
+  hasarlar    Hasar[]
+  fotograflar Fotograf[]
+
+  @@unique([kiralamaId, tip])
+  @@map("kontrol_formu")
+}
+
+model Hasar {
+  id               Int         @id @default(autoincrement()) @map("hasar_id")
+  aracId           Int         @map("arac_id")
+  formId           Int?        @map("form_id")
+  bolge            String      @db.VarChar(40)
+  tur              HasarTuru
+  ekspertizRaporNo String?     @map("ekspertiz_rapor_no") @db.VarChar(30)
+  tahminiMaliyet   Decimal?    @map("tahmini_maliyet") @db.Decimal(10, 2)
+  durum            HasarDurumu @default(ACIK)
+  // Araç krokisi üzerindeki konum (0–100 yüzde)
+  konumX           Int         @map("konum_x") @db.SmallInt
+  konumY           Int         @map("konum_y") @db.SmallInt
+  tespitZamani     DateTime    @default(now()) @map("tespit_zamani") @db.Timestamptz(6)
+
+  arac        Arac          @relation(fields: [aracId], references: [id], onDelete: Restrict)
+  form        KontrolFormu? @relation(fields: [formId], references: [id], onDelete: Restrict)
+  fotograflar Fotograf[]
+
+  @@map("hasar")
+}
+
+model Fotograf {
+  id          Int      @id @default(autoincrement()) @map("foto_id")
+  formId      Int      @map("form_id")
+  hasarId     Int?     @map("hasar_id")
+  aciklama    String   @db.VarChar(40)
+  // Prototipte küçültülmüş görüntü veri adresi (data URL) olarak tutulur; üretimde nesne deposu adresi.
+  dosyaYolu   String   @map("dosya_yolu")
+  cekimZamani DateTime @default(now()) @map("cekim_zamani") @db.Timestamptz(6)
+
+  form  KontrolFormu @relation(fields: [formId], references: [id], onDelete: Cascade)
+  hasar Hasar?       @relation(fields: [hasarId], references: [id], onDelete: SetNull)
+
+  @@map("fotograf")
+}
+
+model Odeme {
+  id            Int          @id @default(autoincrement()) @map("odeme_id")
+  rezervasyonId Int?         @map("rezervasyon_id")
+  cezaId        Int?         @map("ceza_id")
+  tur           OdemeTuru
+  tutar         Decimal      @db.Decimal(10, 2)
+  yontem        OdemeYontemi
+  posReferans   String?      @map("pos_referans") @db.VarChar(40)
+  durum         OdemeDurumu
+  zaman         DateTime     @default(now()) @db.Timestamptz(6)
+
+  rezervasyon Rezervasyon? @relation(fields: [rezervasyonId], references: [id], onDelete: Restrict)
+  ceza        Ceza?        @relation(fields: [cezaId], references: [id], onDelete: Restrict)
+
+  @@map("odeme")
+}
+
+model Ceza {
+  id           Int        @id @default(autoincrement()) @map("ceza_id")
+  aracId       Int        @map("arac_id")
+  kiralamaId   Int?       @map("kiralama_id")
+  tur          CezaTuru
+  belgeNo      String     @unique @map("belge_no") @db.VarChar(30)
+  ihlalZamani  DateTime   @map("ihlal_zamani") @db.Timestamptz(6)
+  tebligTarihi DateTime   @map("teblig_tarihi") @db.Date
+  tutar        Decimal    @db.Decimal(10, 2)
+  durum        CezaDurumu @default(KAYDEDILDI)
+  aciklama     String?
+  kayitZamani  DateTime   @default(now()) @map("kayit_zamani") @db.Timestamptz(6)
+
+  arac     Arac      @relation(fields: [aracId], references: [id], onDelete: Restrict)
+  kiralama Kiralama? @relation(fields: [kiralamaId], references: [id], onDelete: Restrict)
+  odemeler Odeme[]
+
+  @@map("ceza")
+}
+
+model Bakim {
+  id              Int       @id @default(autoincrement()) @map("bakim_id")
+  aracId          Int       @map("arac_id")
+  tur             BakimTuru
+  islemTarihi     DateTime  @map("islem_tarihi") @db.Date
+  km              Int
+  tutar           Decimal?  @db.Decimal(10, 2)
+  gecerlilikBitis DateTime? @map("gecerlilik_bitis") @db.Date
+  sonrakiKm       Int?      @map("sonraki_km")
+  aciklama        String?
+
+  arac Arac @relation(fields: [aracId], references: [id], onDelete: Restrict)
+
+  @@map("bakim")
+}
+
+// ------------------------------------------------------------------ teknik tablolar (VİD dışında)
+// Prototipte SMS ve e-postalar gerçekten gönderilmez; gönderilecek ileti bu tabloya yazılır.
+model Bildirim {
+  id        Int            @id @default(autoincrement()) @map("bildirim_id")
+  musteriId Int?           @map("musteri_id")
+  kanal     BildirimKanali
+  alici     String         @db.VarChar(120)
+  konu      String         @db.VarChar(120)
+  icerik    String
+  zaman     DateTime       @default(now()) @db.Timestamptz(6)
+
+  musteri Musteri? @relation(fields: [musteriId], references: [id], onDelete: SetNull)
+
+  @@map("bildirim")
+}
+
+// İG-20: kritik işlemler kullanıcı ve zaman bilgisiyle günlüğe yazılır.
+model IslemGunlugu {
+  id         Int      @id @default(autoincrement()) @map("gunluk_id")
+  personelId Int?     @map("personel_id")
+  islem      String   @db.VarChar(60)
+  ayrinti    String
+  zaman      DateTime @default(now()) @db.Timestamptz(6)
+
+  personel Personel? @relation(fields: [personelId], references: [id], onDelete: SetNull)
+
+  @@map("islem_gunlugu")
+}
