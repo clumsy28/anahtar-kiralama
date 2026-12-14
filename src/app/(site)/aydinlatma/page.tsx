@@ -4,9 +4,9 @@ export default function Aydinlatma() {
   return (
     <div className="sayfa-dar metin">
       <h1>Kişisel verilerin işlenmesine ilişkin aydınlatma metni</h1>
-      <p style={{ color: "var(--gri)" }}>Örnek metindir. Kavşak Araç Kiralama kurgusal bir işletmedir; bu prototipte girilen veriler gerçek bir kiralama için kullanılmaz.</p>
+      <p style={{ color: "var(--gri)" }}>Örnek metindir. Anahtar Araç Kiralama kurgusal bir işletmedir; bu prototipte girilen veriler gerçek bir kiralama için kullanılmaz.</p>
       <h2>Veri sorumlusu</h2>
-      <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) uyarınca veri sorumlusu Kavşak Araç Kiralama&apos;dır.</p>
+      <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) uyarınca veri sorumlusu Anahtar Araç Kiralama&apos;dır.</p>
       <h2>İşlenen veriler ve amaçları</h2>
       <ul>
         <li><strong>Kimlik ve ehliyet bilgileri:</strong> kiralama sözleşmesinin kurulması, sürücü koşullarının kontrolü ve Kimlik Bildirme Kanunu gereği KABİS bildirimi.</li>

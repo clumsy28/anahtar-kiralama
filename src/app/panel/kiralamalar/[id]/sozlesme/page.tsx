@@ -30,7 +30,7 @@ async function Sozlesme({ params }: { params: Promise<{ id: string }> }) {
         <p style={{ color: "var(--gri)" }}>Prototip belgesidir; kurgusal işletmeye aittir ve hukuki geçerliliği yoktur.</p>
         <h2>1. Taraflar</h2>
         <table><tbody>
-          <tr><th>Kiraya veren</th><td>Kavşak Araç Kiralama (örnek işletme). Yetki belgesi no: YB-34-000000 (örnek), MERSİS no: 0000000000000000 (örnek)</td></tr>
+          <tr><th>Kiraya veren</th><td>Anahtar Araç Kiralama (örnek işletme). Yetki belgesi no: YB-34-000000 (örnek), MERSİS no: 0000000000000000 (örnek)</td></tr>
           <tr><th>Kiracı</th><td>{rz.musteri.adUnvan}, kimlik / vergi no {maskele(rz.musteri.kimlikSon4)}, {rz.musteri.telefon}</td></tr>
           <tr><th>Tebligat adresi</th><td>{rz.musteri.adres ?? "–"}</td></tr>
           <tr><th>Sürücüler</th><td>{kir.suruculer.map((s) => `${s.surucu.adSoyad} (ehliyet no ${s.surucu.ehliyetNo}, veriliş ${yaz.tarih(s.surucu.ehliyetTarihi)})${s.anaSurucu ? ", ana sürücü" : ""}`).join("; ")}</td></tr>

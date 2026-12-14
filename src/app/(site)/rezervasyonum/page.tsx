@@ -71,7 +71,7 @@ async function Sonuc({ searchParams }: { searchParams: Sp }) {
   return (
     <>
       <form className="blok" method="get" style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 12, alignItems: "end" }}>
-        <div className="alan"><label htmlFor="no">Rezervasyon numarası</label><input id="no" name="no" defaultValue={temizNo} placeholder="K27-XXXXX" required /></div>
+        <div className="alan"><label htmlFor="no">Rezervasyon numarası</label><input id="no" name="no" defaultValue={temizNo} placeholder="A26-XXXXX" required /></div>
         <div className="alan"><label htmlFor="tel">Telefonunuzun son 4 hanesi</label><input id="tel" name="tel" defaultValue={temizTel} inputMode="numeric" maxLength={4} required /></div>
         <button className="dugme" type="submit">Göster</button>
       </form>

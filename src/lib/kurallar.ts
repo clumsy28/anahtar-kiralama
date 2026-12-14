@@ -83,7 +83,7 @@ export function rezervasyonNoUret(alis: Date): string {
   const yy = String(alis.getUTCFullYear()).slice(2);
   let s = "";
   for (let i = 0; i < 5; i++) s += HARF[Math.floor(Math.random() * HARF.length)];
-  return `K${yy}-${s}`;
+  return `A${yy}-${s}`;
 }
 
 export async function sozlesmeNoUret(c: Istemci, zaman: Date): Promise<string> {

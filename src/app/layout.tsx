@@ -5,9 +5,9 @@ import "./globals.css";
 const overpass = Overpass({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700", "800"], variable: "--font-overpass" });
 
 export const metadata: Metadata = {
-  title: { default: "Kavşak Araç Kiralama", template: "%s | Kavşak Araç Kiralama" },
+  title: { default: "Anahtar Araç Kiralama", template: "%s | Anahtar Araç Kiralama" },
   description:
-    "Kavşak Kiralama Yönetim Sistemi (KKYS) – Sistem Analizi ve Tasarımı dersi için hazırlanmış prototip. Gerçek bir işletmeye ait değildir.",
+    "Anahtar Kiralama Yönetim Sistemi (AKYS) – Sistem Analizi ve Tasarımı dersi için hazırlanmış prototip. Gerçek bir işletmeye ait değildir.",
   robots: { index: false, follow: false },
 };
 

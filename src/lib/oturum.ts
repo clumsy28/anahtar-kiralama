@@ -1,7 +1,7 @@
 import { jwtVerify, SignJWT } from "jose";
 
 // Personel oturumu: imzalı JWT, httpOnly çerez. Proxy (iyimser kontrol) ve sunucu (kesin kontrol) aynı fonksiyonu kullanır.
-export const OTURUM_CEREZI = "kkys_oturum";
+export const OTURUM_CEREZI = "akys_oturum";
 export const OTURUM_SURESI_SN = 10 * 60 * 60; // bir vardiya
 
 export type OturumVerisi = { personelId: number; rol: string; ad: string };

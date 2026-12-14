@@ -90,7 +90,7 @@ export async function personelRezervasyon(_o: YeniDurum, fd: FormData): Promise<
         rezervasyonNo: rezervasyonNoUret(alis), musteriId: m.id, surucuId: s.id, sinifId: sinif.id, alisSubeId: Number(v.alisSubeId), iadeSubeId: Number(v.iadeSubeId),
         alisZamani: alis, iadeZamani: iade, kanal: (v.kanal as "TELEFON") || "TELEFON", tutar: fiyat.toplam, durum: "ONAYLANDI",
       } });
-      await bildir(tx, { musteriId: m.id, telefon, konu: `Rezervasyonunuz alındı: ${r.rezervasyonNo}`, icerik: `Kavşak Araç Kiralama: ${r.rezervasyonNo} numaralı ${sinif.ad} rezervasyonunuz alındı. Alış: ${yaz.uzun(alis)}. Toplam ${tl(fiyat.toplam)}.` });
+      await bildir(tx, { musteriId: m.id, telefon, konu: `Rezervasyonunuz alındı: ${r.rezervasyonNo}`, icerik: `Anahtar Araç Kiralama: ${r.rezervasyonNo} numaralı ${sinif.ad} rezervasyonunuz alındı. Alış: ${yaz.uzun(alis)}. Toplam ${tl(fiyat.toplam)}.` });
       return r.id;
     });
   } catch (e) {

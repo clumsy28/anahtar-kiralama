@@ -5,13 +5,18 @@ export function LogoIsaret({ boyut = 30 }: { boyut?: number }) {
   return (
     <svg viewBox="0 0 30 30" width={boyut} height={boyut} aria-hidden="true">
       <rect width="30" height="30" rx="6" fill="#0B4F9C" />
-      <path d="M12 3h6v9h9v6h-9v9h-6v-9H3v-6h9z" fill="#fff" />
-      <path d="M15 5v5M15 20v5M5 15h5M20 15h5" stroke="#0B4F9C" strokeWidth="1.3" strokeDasharray="1.6 1.6" />
+      {/* Anahtar: halka, gövde ve iki diş. Gövdedeki kesik çizgi yol şeridine gönderme yapar. */}
+      <circle cx="9" cy="15" r="6" fill="#fff" />
+      <circle cx="9" cy="15" r="2.2" fill="#0B4F9C" />
+      <rect x="13.4" y="13.2" width="13.6" height="3.6" rx="0.6" fill="#fff" />
+      <rect x="20.4" y="16.2" width="2.8" height="4.2" rx="0.4" fill="#fff" />
+      <rect x="24.2" y="16.2" width="2.8" height="3" rx="0.4" fill="#fff" />
+      <path d="M15.4 15h10.4" stroke="#0B4F9C" strokeWidth="0.9" strokeDasharray="1.6 1.3" />
     </svg>
   );
 }
 
-export function Logo({ alt = "Araç Kiralama", href = "/", ad = "Kavşak" }: { alt?: string; href?: string; ad?: string }) {
+export function Logo({ alt = "Araç Kiralama", href = "/", ad = "Anahtar" }: { alt?: string; href?: string; ad?: string }) {
   return (
     <Link href={href} className="logo">
       <LogoIsaret />

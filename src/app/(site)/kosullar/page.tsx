@@ -6,7 +6,7 @@ export default function Kosullar() {
       <h1>Kiralama koşulları ve ön bilgilendirme</h1>
       <p style={{ color: "var(--gri)" }}>
         Bu sayfa, Motorlu Kara Taşıtlarının Kiralanması Hakkında Yönetmelik (Resmî Gazete, 15.08.2026, Sayı: 33341) esas alınarak
-        hazırlanmış örnek bir ön bilgilendirme metnidir. Kavşak Araç Kiralama kurgusal bir işletmedir.
+        hazırlanmış örnek bir ön bilgilendirme metnidir. Anahtar Araç Kiralama kurgusal bir işletmedir.
       </p>
       <h2>Rezervasyon ve iptal</h2>
       <ul>

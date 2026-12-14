@@ -31,7 +31,7 @@ export async function odemeyiSonuclandir(no: string, basarili: boolean) {
     await bildir(tx, {
       musteriId: rz.musteriId, telefon: rz.musteri.telefon, eposta: rz.musteri.eposta,
       konu: `Rezervasyonunuz onaylandı: ${no}`,
-      icerik: `Kavşak Araç Kiralama: ${no} numaralı ${rz.sinif.ad} rezervasyonunuz onaylandı. Alış: ${rz.alisSube.ad}, ${yaz.uzun(rz.alisZamani)}. Kapora: ${tl(kapora)}. Ücretsiz iptal alıştan 24 saat öncesine kadar geçerlidir.`,
+      icerik: `Anahtar Araç Kiralama: ${no} numaralı ${rz.sinif.ad} rezervasyonunuz onaylandı. Alış: ${rz.alisSube.ad}, ${yaz.uzun(rz.alisZamani)}. Kapora: ${tl(kapora)}. Ücretsiz iptal alıştan 24 saat öncesine kadar geçerlidir.`,
     });
   });
   redirect(`/rezervasyon/${no}?odeme=tamam`);

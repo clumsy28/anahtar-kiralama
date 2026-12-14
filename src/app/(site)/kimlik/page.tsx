@@ -16,7 +16,7 @@ function Kilit({ zemin, yazi, alt }: { zemin: string; yazi: string; alt: string 
   return (
     <div style={{ background: zemin, borderRadius: 8, padding: "22px 20px", display: "flex", alignItems: "center", gap: 12, border: zemin === "#FFFFFF" ? "1px solid var(--cizgi)" : 0 }}>
       <LogoIsaret boyut={44} />
-      <div style={{ color: yazi, fontWeight: 800, fontSize: 26, lineHeight: 1 }}>Kavşak<div style={{ fontSize: 13, fontWeight: 600, color: alt, marginTop: 4 }}>Araç Kiralama</div></div>
+      <div style={{ color: yazi, fontWeight: 800, fontSize: 26, lineHeight: 1 }}>Anahtar<div style={{ fontSize: 13, fontWeight: 600, color: alt, marginTop: 4 }}>Araç Kiralama</div></div>
     </div>
   );
 }
@@ -27,8 +27,9 @@ export default function Kimlik() {
       <div>
         <h1 style={{ fontSize: 30 }}>Kurumsal kimlik</h1>
         <p style={{ color: "var(--gri)", marginTop: 6, maxWidth: 720 }}>
-          Kavşak&apos;ın görsel dili trafik levhalarından alınmıştır: yön levhalarının mavisi, plakadaki TR şeridi ve logodaki
-          kesişen iki yol. Logo bir kavşağı üstten gösterir; ortadaki kesik çizgiler yol şeritleridir.
+          Anahtar&apos;ın görsel dili trafik levhalarından alınmıştır: bilgi levhalarının mavisi, plakadaki TR şeridi ve
+          logodaki araç anahtarı. Ad, kiralamanın en somut anına, anahtarın müşteriye teslim edildiği ana gönderme yapar;
+          anahtarın gövdesindeki kesik çizgi bir yol şerididir.
         </p>
       </div>
 
@@ -44,7 +45,7 @@ export default function Kimlik() {
           <div style={{ textAlign: "center" }}><LogoIsaret boyut={32} /><div>32 px</div></div>
           <div style={{ textAlign: "center" }}><LogoIsaret boyut={16} /><div>16 px (sekme)</div></div>
           <p style={{ maxWidth: 520 }}>İşaretin çevresinde en az işaret yüksekliğinin yarısı kadar boşluk bırakılır. İşaret yalnızca levha mavisi zemin
-            ve beyaz yollarla kullanılır; döndürülmez, gölge veya degrade eklenmez.</p>
+            ve beyaz anahtarla kullanılır; döndürülmez, gölge veya degrade eklenmez.</p>
         </div>
       </section>
 

@@ -1,7 +1,7 @@
-# Kavşak Kiralama Yönetim Sistemi (KKYS)
+# Anahtar Kiralama Yönetim Sistemi (AKYS)
 
 Nişantaşı Üniversitesi EYON203 Sistem Analizi ve Tasarımı dersi final projesi için geliştirilen prototip.
-"Kavşak Araç Kiralama" kurgusal bir işletmedir; sitedeki fiyatlar, araçlar ve kişiler örnek veridir.
+"Anahtar Araç Kiralama" kurgusal bir işletmedir; sitedeki fiyatlar, araçlar ve kişiler örnek veridir.
 Ödeme adımı test amaçlıdır, SMS ve e-postalar gönderilmez ("Giden iletiler" ekranında listelenir).
 
 ## Neler var
@@ -34,13 +34,13 @@ npm run dev
 
 ## Demo hesapları
 
-Parola hepsi için `Kavsak2027`.
+Parola hepsi için `Anahtar2027`.
 
 | E-posta | Rol |
 |---|---|
-| danisman@kavsak.test | Şube danışmanı (Kozyatağı) |
-| vale@kavsak.test | Vale (Sabiha Gökçen) |
-| operasyon@kavsak.test | Operasyon sorumlusu |
-| yonetici@kavsak.test | Yönetici |
+| danisman@anahtar.test | Şube danışmanı (Kozyatağı) |
+| vale@anahtar.test | Vale (Sabiha Gökçen) |
+| operasyon@anahtar.test | Operasyon sorumlusu |
+| yonetici@anahtar.test | Yönetici |
 
 Yönetici, "Raporlar" ekranından örnek verileri bugünün tarihine göre yeniden oluşturabilir.

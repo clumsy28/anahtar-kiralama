@@ -4,10 +4,10 @@ import { useActionState } from "react";
 import { girisYap } from "./islemler";
 
 const DEMO = [
-  ["danisman@kavsak.test", "Şube danışmanı (Kozyatağı)"],
-  ["vale@kavsak.test", "Vale (Sabiha Gökçen)"],
-  ["operasyon@kavsak.test", "Operasyon sorumlusu"],
-  ["yonetici@kavsak.test", "Yönetici"],
+  ["danisman@anahtar.test", "Şube danışmanı (Kozyatağı)"],
+  ["vale@anahtar.test", "Vale (Sabiha Gökçen)"],
+  ["operasyon@anahtar.test", "Operasyon sorumlusu"],
+  ["yonetici@anahtar.test", "Yönetici"],
 ];
 
 export function GirisFormu({ sonra }: { sonra: string }) {
@@ -22,7 +22,7 @@ export function GirisFormu({ sonra }: { sonra: string }) {
         <button className="dugme" type="submit" disabled={bekliyor}>{bekliyor ? "Giriş yapılıyor…" : "Giriş yap"}</button>
       </form>
       <div className="bilgi-kutusu" style={{ fontSize: 13.5 }}>
-        <strong>Prototip demo hesapları</strong> (parola: <code>Kavsak2027</code>)
+        <strong>Prototip demo hesapları</strong> (parola: <code>Anahtar2027</code>)
         <ul style={{ margin: "6px 0 0 18px" }}>
           {DEMO.map(([e, r]) => <li key={e}><code>{e}</code>, {r}</li>)}
         </ul>

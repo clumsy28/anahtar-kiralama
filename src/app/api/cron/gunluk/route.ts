@@ -37,7 +37,7 @@ export async function GET(request: Request) {
   });
   for (const r of yarinkiler) {
     await bildir(db, { musteriId: r.musteriId, telefon: r.musteri.telefon, konu: `Hatırlatma: ${r.rezervasyonNo}`,
-      icerik: `Kavşak Araç Kiralama: aracınızı yarın ${yaz.saat(r.alisZamani)}'da ${r.alisSube.ad} noktasından teslim alacaksınız. Kimlik ve ehliyetinizi yanınızda bulundurun.` });
+      icerik: `Anahtar Araç Kiralama: aracınızı yarın ${yaz.saat(r.alisZamani)}'da ${r.alisSube.ad} noktasından teslim alacaksınız. Kimlik ve ehliyetinizi yanınızda bulundurun.` });
   }
 
   const uyarilar = await uyarilariGetir(simdi);

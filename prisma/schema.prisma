@@ -1,4 +1,4 @@
-// Kavşak Kiralama Yönetim Sistemi (KKYS) – veritabanı şeması
+// Anahtar Kiralama Yönetim Sistemi (AKYS) – veritabanı şeması
 // Tablo ve sütun adları raporun 7. ve 8. bölümündeki VİD ile birebir aynıdır (snake_case).
 // Çifte rezervasyon engeli, CHECK kısıtları ve btree_gist eklentisi ilk göçün (migration) sonuna
 // elle eklenen SQL ile tanımlanır; Prisma şeması bu kısıtları ifade edemez.

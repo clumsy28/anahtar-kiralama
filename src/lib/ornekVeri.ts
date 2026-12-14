@@ -9,7 +9,7 @@ import { fiyatHesapla } from "./fiyat";
 import { kimlikOzeti, kimlikSifrele } from "./kimlik";
 import { GUN_MS, SAAT_MS, trGunBasi } from "./zaman";
 
-export const DEMO_PAROLA = "Kavsak2027";
+export const DEMO_PAROLA = "Anahtar2027";
 
 function rastgele(tohum: number) {
   let a = tohum >>> 0;
@@ -80,11 +80,11 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
 
   const ozet = await bcrypt.hash(DEMO_PAROLA, 10);
   const personel = await Promise.all([
-    db.personel.create({ data: { subeId: koz.id, adSoyad: "Burcu Şahin", rol: "DANISMAN", eposta: "danisman@kavsak.test", parolaOzeti: ozet } }),
-    db.personel.create({ data: { subeId: ata.id, adSoyad: "Emre Aksoy", rol: "DANISMAN", eposta: "atasehir@kavsak.test", parolaOzeti: ozet } }),
-    db.personel.create({ data: { subeId: saw.id, adSoyad: "Can Yurt", rol: "VALE", eposta: "vale@kavsak.test", parolaOzeti: ozet } }),
-    db.personel.create({ data: { subeId: koz.id, adSoyad: "Okan Çelik", rol: "OPERASYON", eposta: "operasyon@kavsak.test", parolaOzeti: ozet } }),
-    db.personel.create({ data: { subeId: koz.id, adSoyad: "Hüseyin Ergin", rol: "YONETICI", eposta: "yonetici@kavsak.test", parolaOzeti: ozet } }),
+    db.personel.create({ data: { subeId: koz.id, adSoyad: "Burcu Şahin", rol: "DANISMAN", eposta: "danisman@anahtar.test", parolaOzeti: ozet } }),
+    db.personel.create({ data: { subeId: ata.id, adSoyad: "Emre Aksoy", rol: "DANISMAN", eposta: "atasehir@anahtar.test", parolaOzeti: ozet } }),
+    db.personel.create({ data: { subeId: saw.id, adSoyad: "Can Yurt", rol: "VALE", eposta: "vale@anahtar.test", parolaOzeti: ozet } }),
+    db.personel.create({ data: { subeId: koz.id, adSoyad: "Okan Çelik", rol: "OPERASYON", eposta: "operasyon@anahtar.test", parolaOzeti: ozet } }),
+    db.personel.create({ data: { subeId: koz.id, adSoyad: "Hüseyin Ergin", rol: "YONETICI", eposta: "yonetici@anahtar.test", parolaOzeti: ozet } }),
   ]);
 
   const siniflar = [];
@@ -187,7 +187,7 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
       const aracAtanmis = durum !== "IPTAL" && (durum !== "ONAYLANDI" || yakin);
       const rez = await db.rezervasyon.create({
         data: {
-          rezervasyonNo: `K${String(alis.getUTCFullYear()).slice(2)}-${(100000 + Math.floor(r() * 899999)).toString(36).toUpperCase().slice(0, 5)}`,
+          rezervasyonNo: `A${String(alis.getUTCFullYear()).slice(2)}-${(100000 + Math.floor(r() * 899999)).toString(36).toUpperCase().slice(0, 5)}`,
           musteriId: m.id, surucuId: surucu.id, sinifId: s.id, aracId: aracAtanmis ? a.id : null,
           alisSubeId: alisSube.id, iadeSubeId: iadeSube.id, alisZamani: alis, iadeZamani: iade, kanal, tutar: fiyat.toplam, durum,
           olusturmaZamani: new Date(alis.getTime() - tam(1, 20) * GUN_MS),
@@ -261,7 +261,7 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
   {
     const { m, s: surucu } = musteriler[20];
     const alis = gun(9, 11);
-    await db.rezervasyon.create({ data: { rezervasyonNo: "K27-WEB01", musteriId: m.id, surucuId: surucu.id, sinifId: siniflar[1].id, alisSubeId: saw.id, iadeSubeId: saw.id, alisZamani: alis, iadeZamani: new Date(alis.getTime() + 4 * GUN_MS), kanal: "WEB", tutar: 8200, durum: "BEKLEMEDE", olusturmaZamani: new Date(simdi.getTime() - 5 * 60_000) } });
+    await db.rezervasyon.create({ data: { rezervasyonNo: "A26-WEB01", musteriId: m.id, surucuId: surucu.id, sinifId: siniflar[1].id, alisSubeId: saw.id, iadeSubeId: saw.id, alisZamani: alis, iadeZamani: new Date(alis.getTime() + 4 * GUN_MS), kanal: "WEB", tutar: 8200, durum: "BEKLEMEDE", olusturmaZamani: new Date(simdi.getTime() - 5 * 60_000) } });
   }
 
   // ---------------------------------------------------------------- cezalar

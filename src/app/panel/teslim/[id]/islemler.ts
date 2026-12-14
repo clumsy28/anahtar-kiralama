@@ -19,7 +19,7 @@ export async function onayKoduGonder(rezervasyonId: number): Promise<TeslimDurum
   const rz = await db.rezervasyon.findUnique({ where: { id: rezervasyonId }, include: { musteri: true } });
   if (!rz) return { hata: "Rezervasyon bulunamadı." };
   await bildir(db, { musteriId: rz.musteriId, telefon: rz.musteri.telefon, konu: "Sözleşme onay kodu",
-    icerik: `Kavşak Araç Kiralama sözleşme onay kodunuz: ${onayKodu("teslim", rz.id)}. Kodu yalnızca teslim sırasında personelimizle paylaşın.` });
+    icerik: `Anahtar Araç Kiralama sözleşme onay kodunuz: ${onayKodu("teslim", rz.id)}. Kodu yalnızca teslim sırasında personelimizle paylaşın.` });
   return { kodGonderildi: true };
 }
 

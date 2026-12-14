@@ -14,7 +14,7 @@ export default function Giris({ searchParams }: { searchParams: Promise<{ sonra?
   return (
     <div className="giris-sayfa">
       <div className="giris-kart">
-        <Logo alt="Kiralama Yönetim Sistemi" ad="KKYS" />
+        <Logo alt="Kiralama Yönetim Sistemi" ad="AKYS" />
         <h1>Personel girişi</h1>
         <Suspense fallback={null}><Form searchParams={searchParams} /></Suspense>
         <Link href="/" style={{ fontSize: 14 }}>Müşteri sitesine dön</Link>

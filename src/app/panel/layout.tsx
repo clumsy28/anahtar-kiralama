@@ -25,7 +25,7 @@ async function YanMenu() {
   ogeler.push({ href: "/panel/iletiler", ad: "Giden iletiler" });
   return (
     <aside className="yan">
-      <Logo alt="Kavşak Kiralama Yönetim Sistemi" ad="KKYS" href="/panel" />
+      <Logo alt="Anahtar Kiralama Yönetim Sistemi" ad="AKYS" href="/panel" />
       <YanMenuBaglantilari ogeler={ogeler} />
       <div className="alt-bilgi">
         <div><strong>{k.adSoyad}</strong>{ROL[k.rol]}, {k.subeAd}</div>
@@ -38,7 +38,7 @@ async function YanMenu() {
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="uygulama">
-      <Suspense fallback={<aside className="yan"><Logo alt="Kavşak Kiralama Yönetim Sistemi" ad="KKYS" href="/panel" /></aside>}>
+      <Suspense fallback={<aside className="yan"><Logo alt="Anahtar Kiralama Yönetim Sistemi" ad="AKYS" href="/panel" /></aside>}>
         <YanMenu />
       </Suspense>
       <main className="icerik">{children}</main>

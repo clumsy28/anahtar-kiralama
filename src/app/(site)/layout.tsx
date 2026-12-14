@@ -17,7 +17,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <main className="site-govde">{children}</main>
       <footer className="site-alt">
         <div>
-          <strong>Kavşak Araç Kiralama</strong>
+          <strong>Anahtar Araç Kiralama</strong>
           Kozyatağı, Ataşehir ve Sabiha Gökçen Havalimanı.<br />Fiyatlara kasko ve zorunlu trafik sigortası dahildir.
         </div>
         <div>
@@ -31,7 +31,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         </div>
         <p className="prototip-notu">
           Bu site, Nişantaşı Üniversitesi EYON203 Sistem Analizi ve Tasarımı dersi kapsamında hazırlanmış bir prototiptir.
-          &quot;Kavşak Araç Kiralama&quot; kurgusal bir işletmedir; sitedeki fiyatlar, araçlar ve kişiler örnek veridir.
+          &quot;Anahtar Araç Kiralama&quot; kurgusal bir işletmedir; sitedeki fiyatlar, araçlar ve kişiler örnek veridir.
           Ödeme adımı test amaçlıdır, gerçek bir ödeme alınmaz.
         </p>
       </footer>
