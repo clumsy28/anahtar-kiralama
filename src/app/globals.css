@@ -82,8 +82,10 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
 /* ---------------- müşteri sitesi */
 .site-ust { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 48px; background: var(--beyaz); border-bottom: 1px solid var(--cizgi); }
 .site-ust nav { display: flex; gap: 26px; font-weight: 600; font-size: 15px; }
-.site-ust nav a { color: var(--asfalt); }
-.site-ust .tel { font-weight: 700; color: var(--mavi); }
+.site-ust nav a { color: var(--asfalt); white-space: nowrap; }
+.site-ust .tel { font-weight: 700; color: var(--mavi); white-space: nowrap; }
+.site-ust .logo { flex: none; }
+@media (max-width: 1180px) { .site-ust { padding: 14px 24px; } .site-ust nav { gap: 18px; font-size: 14.5px; } }
 .site-govde { background: var(--beyaz); min-height: 60vh; }
 .site-alt { background: var(--asfalt); color: #C9D0D7; padding: 26px 48px; font-size: 13.5px; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 26px; }
 .site-alt strong { color: var(--beyaz); display: block; margin-bottom: 6px; }
