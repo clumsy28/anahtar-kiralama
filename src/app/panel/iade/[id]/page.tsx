@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Plaka, Yukleniyor } from "@/components/ortak";
-import { iadeBilgisi } from "@/lib/hizmet/iade";
+import { db } from "@/lib/db";
+import { fiyatHesapla } from "@/lib/fiyat";
 import { yaz } from "@/lib/zaman";
 import { kullaniciGetir } from "@/lib/yetki";
 import { IadeFormu } from "./IadeFormu";
@@ -11,12 +12,14 @@ export const metadata = { title: "Taşıt iade belgesi" };
 async function Icerik({ params }: { params: Promise<{ id: string }> }) {
   const k = await kullaniciGetir();
   const { id } = await params;
-  const bilgi = await iadeBilgisi(Number(id));
-  const kir = bilgi?.kir;
+  const kir = await db.kiralama.findUnique({
+    where: { id: Number(id) },
+    include: { formlar: true, rezervasyon: { include: { sinif: true, musteri: true, surucu: true, iadeSube: true, arac: { include: { hasarlar: { where: { durum: "ACIK" }, orderBy: { tespitZamani: "asc" } } } } } } },
+  });
   if (!kir) return <div className="hata-kutusu">Kiralama bulunamadı.</div>;
   if (kir.durum !== "ACIK") return <div className="uyari-kutusu">Bu kiralama kapanmış. <Link href={`/panel/kiralamalar/${kir.id}`}>Kiralamayı aç</Link></div>;
-  const { rz, f } = bilgi!;
-  const teslim = bilgi!.teslim!;
+  const rz = kir.rezervasyon, teslim = kir.formlar.find((x) => x.tip === "TESLIM")!;
+  const f = fiyatHesapla({ gunlukFiyat: Number(rz.sinif.gunlukFiyat), depozito: Number(rz.sinif.depozito), gunlukKmLimiti: rz.sinif.gunlukKmLimiti }, rz.alisZamani, rz.iadeZamani);
   const simdi = new Date();
   return (
     <>

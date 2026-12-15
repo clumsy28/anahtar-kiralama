@@ -155,7 +155,7 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
   // ---------------------------------------------------------------- rezervasyonlar ve kiralamalar
   let sozlesmeSayac = 0;
   const kiralamaKayitlari: { kiralamaId: number; aracId: number; alis: Date; iade: Date; kabis: boolean; musteriId: number }[] = [];
-  const kanalSec = () => sec(["WEB", "WEB", "WEB", "MOBIL", "MOBIL", "TELEFON", "TELEFON", "OFIS", "ACENTE", "KURUMSAL"] as const);
+  const kanalSec = () => sec(["WEB", "WEB", "WEB", "TELEFON", "TELEFON", "OFIS", "ACENTE", "KURUMSAL"] as const);
   const saatSec = () => sec([8, 9, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
   const danisman = personel[0], vale = personel[2];
 
@@ -196,7 +196,7 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
         },
       }).catch(() => null);
       if (!rez) continue;
-      if ((kanal === "WEB" || kanal === "MOBIL") && durum !== "IPTAL") {
+      if (kanal === "WEB" && durum !== "IPTAL") {
         await db.odeme.create({ data: { rezervasyonId: rez.id, tur: "KAPORA", tutar: fiyat.kapora, yontem: "KART", posReferans: `TEST-${tam(100000, 999999)}`, durum: "BASARILI", zaman: rez.olusturmaZamani } });
       }
       if (durum !== "TAMAMLANDI" && durum !== "KIRADA") continue;
@@ -215,7 +215,7 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
       const cikisKm = a.km;
       const cikisYakit = sec([6, 7, 8, 8]);
       await db.kontrolFormu.create({ data: { kiralamaId: kir.id, personelId: alisSube.id === saw.id ? vale.id : danisman.id, tip: "TESLIM", zaman: alis, km: cikisKm, yakitSeviyesi: cikisYakit } });
-      const kalan = fiyat.toplam - (kanal === "WEB" || kanal === "MOBIL" ? fiyat.kapora : 0);
+      const kalan = fiyat.toplam - (kanal === "WEB" ? fiyat.kapora : 0);
       if (kalan > 0) await db.odeme.create({ data: { rezervasyonId: rez.id, tur: "KIRA", tutar: kalan, yontem: "KART", posReferans: `TEST-${tam(100000, 999999)}`, durum: "BASARILI", zaman: alis } });
       await db.odeme.create({ data: { rezervasyonId: rez.id, tur: "PROVIZYON", tutar: fiyat.depozito, yontem: "KART", posReferans: `PRV-${tam(100000, 999999)}`, durum: "BASARILI", zaman: alis } });
       kiralamaKayitlari.push({ kiralamaId: kir.id, aracId: a.id, alis, iade, kabis: kabisVar, musteriId: m.id });

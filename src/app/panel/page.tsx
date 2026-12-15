@@ -4,7 +4,6 @@ import { Etiket, Plaka, Yukleniyor } from "@/components/ortak";
 import { db } from "@/lib/db";
 import { gunSayisi } from "@/lib/fiyat";
 import { uyarilariGetir } from "@/lib/uyarilar";
-import { bugunListeleri } from "@/lib/hizmet/bugun";
 import { gunEkle, trGunBasi, yaz } from "@/lib/zaman";
 import { kullaniciGetir } from "@/lib/yetki";
 
@@ -16,14 +15,29 @@ async function Icerik({ searchParams }: { searchParams: Sp }) {
   const k = await kullaniciGetir();
   const sp = await searchParams;
   const simdi = new Date();
-  const gb = trGunBasi(simdi);
+  const gb = trGunBasi(simdi), gs = gunEkle(gb, 1);
   const subeler = await db.sube.findMany({ orderBy: { siralama: "asc" } });
   const secim = sp.sube ?? String(k.subeId);
   const subeId = secim === "tumu" ? undefined : Number(secim);
   const subeAd = subeId ? subeler.find((s) => s.id === subeId)?.ad : "Tüm noktalar";
 
-  const [{ teslimler, iadeler }, hazir, haftalik, uyarilar] = await Promise.all([
-    bugunListeleri(subeId, simdi),
+  const [teslimler, iadeler, hazir, haftalik, uyarilar] = await Promise.all([
+    db.rezervasyon.findMany({
+      where: {
+        ...(subeId ? { alisSubeId: subeId } : {}),
+        OR: [
+          { alisZamani: { gte: gb, lt: gs }, durum: { in: ["ONAYLANDI", "KIRADA"] } },
+          { alisZamani: { gte: gunEkle(gb, -1), lt: gb }, durum: "ONAYLANDI" },
+        ],
+      },
+      include: { musteri: true, sinif: true, arac: true, kiralama: true, hizmetler: { include: { hizmet: true } } },
+      orderBy: { alisZamani: "asc" },
+    }),
+    db.kiralama.findMany({
+      where: { durum: "ACIK", rezervasyon: { iadeZamani: { lt: gs }, ...(subeId ? { iadeSubeId: subeId } : {}) } },
+      include: { rezervasyon: { include: { musteri: true, sinif: true, arac: true, iadeSube: true } }, formlar: { where: { tip: "TESLIM" } } },
+      orderBy: { rezervasyon: { iadeZamani: "asc" } },
+    }),
     db.arac.count({ where: { durum: "MUSAIT", ...(subeId ? { subeId } : {}) } }),
     (async () => {
       const bas = gunEkle(simdi, -7);

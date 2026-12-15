@@ -10,20 +10,14 @@ const DUZEY: Record<Rol, number> = { VALE: 1, DANISMAN: 1, OPERASYON: 2, YONETIC
 
 export type Kullanici = { id: number; adSoyad: string; rol: Rol; subeId: number; subeAd: string };
 
-/** Jetonu doğrular ve personeli veritabanından okur; pasif hesap ya da geçersiz jeton için null döner. */
-export async function kullaniciJetondan(jeton: string | undefined): Promise<Kullanici | null> {
-  const o = await oturumDogrula(jeton);
-  if (!o) return null;
-  const p = await db.personel.findUnique({ where: { id: o.personelId }, include: { sube: true } });
-  if (!p || !p.aktif) return null;
-  return { id: p.id, adSoyad: p.adSoyad, rol: p.rol as Rol, subeId: p.subeId, subeAd: p.sube.ad };
-}
-
-/** Veri erişim katmanı: oturum çerezini okur, personeli veritabanından doğrular. Her sunucu işleminde çağrılır. */
+/** Veri erişim katmanı: oturumu okur, personeli veritabanından doğrular. Her sunucu işleminde çağrılır. */
 export async function kullaniciGetir(): Promise<Kullanici> {
-  const k = await kullaniciJetondan((await cookies()).get(OTURUM_CEREZI)?.value);
-  if (!k) redirect("/giris");
-  return k;
+  const jeton = (await cookies()).get(OTURUM_CEREZI)?.value;
+  const o = await oturumDogrula(jeton);
+  if (!o) redirect("/giris");
+  const p = await db.personel.findUnique({ where: { id: o.personelId }, include: { sube: true } });
+  if (!p || !p.aktif) redirect("/giris");
+  return { id: p.id, adSoyad: p.adSoyad, rol: p.rol as Rol, subeId: p.subeId, subeAd: p.sube.ad };
 }
 
 export function yetkiliMi(k: Kullanici, gereken: Rol): boolean {

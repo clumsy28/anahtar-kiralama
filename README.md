@@ -14,26 +14,13 @@ Nişantaşı Üniversitesi EYON203 Sistem Analizi ve Tasarımı dersi final proj
 - **Operasyon:** ceza ve HGS kaydı, ihlal anındaki kiralamayla otomatik eşleştirme, 15 günlük itiraz
   takibi ve itiraz dosyası, filo, bakım, muayene, sigorta ve kasko takibi.
 - **Yönetim:** iki haftalık araç planı, aylık rapor (doluluk, tahsilat, kanallar, ceza tutarları).
-- **Mobil uygulama (Android ve iOS):** müşteri için araç arama, rezervasyon, ödeme ve "Rezervasyonlarım";
-  vale ve danışman için araç başında teslim ve iade belgesi (kamera, hasar krokisi, cihazda taslak).
-  Ayrıntılar: [mobil/README.md](mobil/README.md).
-
-Web sitesi, panel ve mobil uygulama aynı sunucuya ve veritabanına bağlıdır. İş kuralları `src/lib/hizmet/`
-altındadır; web sitesinin sunucu işlemleri ve mobil uygulamanın kullandığı REST API ([docs/API.md](docs/API.md))
-aynı fonksiyonları çağırır.
 
 Kurallar veritabanında da korunur: aynı araca çakışan rezervasyonlar PostgreSQL dışlama kısıtıyla
 (`btree_gist`) engellenir; T.C. kimlik numarası AES-256-GCM ile şifrelenir.
 
 ## Teknolojiler
 
-Next.js 16 (App Router, Server Actions, Route Handlers), TypeScript, PostgreSQL, Prisma ORM 7.
-Mobil uygulama: React Native 0.88, Expo SDK 58, Expo Router.
-
-## İndirme
-
-- Android APK: <https://github.com/clumsy28/anahtar-kiralama/releases/latest/download/anahtar-kiralama.apk>
-- iOS: App Store Connect / TestFlight ([mobil/IOS_YAYIN.md](mobil/IOS_YAYIN.md))
+Next.js 16 (App Router, Server Actions), TypeScript, PostgreSQL, Prisma ORM 7.
 
 ## Yerelde çalıştırma
 

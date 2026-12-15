@@ -4,8 +4,10 @@ import { Suspense } from "react";
 import { AracSilueti, Yukleniyor } from "@/components/ortak";
 import { Levha, LevhaIskelet } from "@/components/Levha";
 import { aramaCoz, aramaSorgusu } from "@/lib/arama";
+import { db } from "@/lib/db";
 import { tl } from "@/lib/etiketler";
-import { sinifSonuclari } from "@/lib/hizmet/arama";
+import { fiyatHesapla } from "@/lib/fiyat";
+import { musaitAdet } from "@/lib/kurallar";
 import { yaz } from "@/lib/zaman";
 
 export const metadata = { title: "Müsait araçlar" };
@@ -27,7 +29,14 @@ async function Sonuclar({ searchParams }: { searchParams: Sp }) {
 }
 
 async function SinifListesi({ p, ham }: { p: NonNullable<ReturnType<typeof aramaCoz>["p"]>; ham: Record<string, string> }) {
-  const satirlar = await sinifSonuclari(p);
+  const siniflar = await db.aracSinifi.findMany({ orderBy: { siralama: "asc" } });
+  const satirlar = await Promise.all(
+    siniflar.map(async (s) => {
+      const m = await musaitAdet(db, s.id, p.alis, p.iade);
+      const f = fiyatHesapla({ gunlukFiyat: Number(s.gunlukFiyat), depozito: Number(s.depozito), gunlukKmLimiti: s.gunlukKmLimiti }, p.alis, p.iade);
+      return { s, m, f };
+    }),
+  );
   const gun = satirlar[0]?.f.gun ?? 0;
   return (
     <>
