@@ -9,6 +9,8 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Geçişler havuzsuz bağlantıyla çalışır: Neon'un bağlantı havuzu (PgBouncer)
+    // Prisma'nın geçiş kilidini (advisory lock) oturum boyunca tutamıyor.
+    url: process.env["DATABASE_URL_UNPOOLED"] ?? process.env["DATABASE_URL"],
   },
 });
