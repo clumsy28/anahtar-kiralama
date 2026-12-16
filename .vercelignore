@@ -1,0 +1,6 @@
+# Yereldeki gizli ayarlar Vercel'e yüklenmez; canlı ortamın değişkenleri Vercel'de tanımlıdır.
+.env
+.env.*
+!.env.example
+tsconfig.tsbuildinfo
+src/generated

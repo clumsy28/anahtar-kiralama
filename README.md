@@ -4,6 +4,10 @@ Nişantaşı Üniversitesi EYON203 Sistem Analizi ve Tasarımı dersi final proj
 "Anahtar Araç Kiralama" kurgusal bir işletmedir; sitedeki fiyatlar, araçlar ve kişiler örnek veridir.
 Ödeme adımı test amaçlıdır, SMS ve e-postalar gönderilmez ("Giden iletiler" ekranında listelenir).
 
+**Canlı prototip:** https://anahtar-kiralama.vercel.app (Vercel, veritabanı Neon PostgreSQL, Frankfurt).
+Personel paneline `danisman@anahtar.test`, `operasyon@anahtar.test` veya `yonetici@anahtar.test`
+hesabıyla, `Anahtar2027` parolasıyla girilebilir.
+
 ## Neler var
 
 - **Müşteri sitesi:** araç arama, sınıf bazlı müsaitlik ve fiyat, sürücü bilgileri ve ek hizmetler,
