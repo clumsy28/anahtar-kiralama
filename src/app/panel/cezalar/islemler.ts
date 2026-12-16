@@ -26,7 +26,9 @@ export async function cezaKaydet(_o: CezaFormDurumu, fd: FormData): Promise<Ceza
   if (teblig < new Date(ihlal.getTime() - 24 * 3600_000)) return hata("Tebliğ tarihi ihlalden önce olamaz.");
   const tutar = Number(String(v.tutar).replace(/\./g, "").replace(",", "."));
   if (!(tutar > 0)) return hata("Tutarı girin.");
+  if (tutar > 1_000_000) return hata("Tutar çok yüksek görünüyor; değeri kontrol edin.");
   if (!v.belgeNo?.trim()) return hata("Belge / tutanak numarasını girin.");
+  if (v.belgeNo.trim().length > 30) return hata("Belge / tutanak numarası en fazla 30 karakter olabilir.");
   if (await db.ceza.findUnique({ where: { belgeNo: v.belgeNo.trim() } })) return hata("Bu belge numarası daha önce kaydedilmiş.");
 
   // Eşleştirme: ihlal anını kapsayan (teslim ≤ ihlal ≤ iade) kiralama
@@ -48,7 +50,11 @@ export async function cezaKaydet(_o: CezaFormDurumu, fd: FormData): Promise<Ceza
         icerik: `${yaz.tarihSaat(ihlal)} tarihinde, kiraladığınız ${arac.plaka} plakalı araçla ilgili ${CEZA_TURU[tur].toLowerCase()} kaydı alındı: ${tl(tutar)}. ${v.aciklama ?? ""} Ödeme için şubemizle iletişime geçebilir veya tutarın depozitonuzdan mahsup edilmesini isteyebilirsiniz.` });
     }
     return c;
+  }).catch((e) => {
+    console.error("Ceza kaydedilemedi", e);
+    return null;
   });
+  if (!ceza) return hata("Kayıt yapılamadı. Girdiğiniz bilgileri kontrol edip yeniden deneyin.");
   await gunlugeYaz(k.id, "CEZA", `${ceza.belgeNo} kaydedildi, durum ${durum}`);
   redirect(`/panel/cezalar/${ceza.id}`);
 }

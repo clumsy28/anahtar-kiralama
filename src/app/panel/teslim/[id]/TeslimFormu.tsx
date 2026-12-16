@@ -16,7 +16,8 @@ export function TeslimFormu(p: { rezervasyonId: number; sonKm: number; mevcut: H
   const [kopyalandi, setKopyalandi] = useState(false);
   const [kodDurumu, setKodDurumu] = useState<TeslimDurumu>({});
   const [kodGonderiliyor, baslat] = useTransition();
-  const hazir = kabis.trim().length >= 5 && kod.length === 6 && kimlik && provizyon;
+  const kabisGecerli = /^[0-9A-Za-z-]{5,30}$/.test(kabis.trim());
+  const hazir = kabisGecerli && kod.length === 6 && kimlik && provizyon;
 
   return (
     <form action={eylem} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -40,13 +41,14 @@ export function TeslimFormu(p: { rezervasyonId: number; sonKm: number; mevcut: H
           </section>
           <section className="kart">
             <h2>KABİS bildirimi</h2>
-            <p className="ac">Bildirim yapılmadan teslim tamamlanamaz. Sürücü bilgilerini kopyalayıp KABİS ekranına yapıştırabilirsiniz.</p>
-            <div className={`alan${kabis.trim().length >= 5 ? "" : " zorunlu-bos"}`}>
+            <p className="ac">Bildirim yapılmadan teslim tamamlanamaz. Sürücü bilgilerini kopyalayıp KABİS ekranına yapıştırın, KABİS&apos;in verdiği bildirim numarasını aşağıya girin.</p>
+            <div className={`alan${kabisGecerli ? "" : " zorunlu-bos"}`}>
               <label htmlFor="kabisNo">KABİS bildirim numarası</label>
               <div style={{ display: "flex", gap: 8 }}>
-                <input id="kabisNo" name="kabisNo" value={kabis} onChange={(e) => setKabis(e.target.value)} placeholder="Numarayı girin" />
+                <input id="kabisNo" name="kabisNo" value={kabis} maxLength={30} autoComplete="off" onChange={(e) => setKabis(e.target.value)} placeholder="Ör. 8845120" />
                 <button type="button" className="dugme ikincil kucuk" onClick={async () => { await navigator.clipboard?.writeText(p.kabisMetni); setKopyalandi(true); }}>{kopyalandi ? "Kopyalandı" : "Bilgileri kopyala"}</button>
               </div>
+              {kabis.trim() !== "" && !kabisGecerli && <span className="ipucu" style={{ color: "var(--kirmizi)" }}>Bildirim numarası 5–30 karakter olmalı; yalnızca rakam, harf ve tire içerebilir.</span>}
             </div>
           </section>
           <section className="kart">

@@ -13,6 +13,7 @@ export type TeslimDurumu = { hata?: string; kodGonderildi?: boolean };
 
 type Hasar = { bolge: string; tur: string; x: number; y: number };
 type Foto = { aciklama: string; veri: string };
+const KABIS_NO = /^[0-9A-Za-z-]{5,30}$/;
 
 export async function onayKoduGonder(rezervasyonId: number): Promise<TeslimDurumu> {
   await kullaniciGetir();
@@ -35,7 +36,9 @@ export async function teslimTamamla(rezervasyonId: number, _o: TeslimDurumu, fd:
   const hasarlar = JSON.parse(String(fd.get("hasarlar") ?? "[]")) as Hasar[];
   const fotolar = JSON.parse(String(fd.get("fotolar") ?? "[]")) as Foto[];
   if (kabis.length < 5) return { hata: "KABİS bildirim numarası girilmeden teslim tamamlanamaz (Kimlik Bildirme Kanunu ek md. 3)." };
-  if (!Number.isFinite(km) || km < rz.arac.km) return { hata: `Kilometre, aracın son kaydından (${rz.arac.km.toLocaleString("tr-TR")} km) düşük olamaz.` };
+  if (!KABIS_NO.test(kabis)) return { hata: "KABİS bildirim numarası en fazla 30 karakter olabilir ve yalnızca rakam, harf ve tire içerebilir. Bu alana sürücü bilgilerini değil, KABİS'in verdiği bildirim numarasını girin." };
+  if (!Number.isInteger(km) || km < rz.arac.km) return { hata: `Kilometre, aracın son kaydından (${rz.arac.km.toLocaleString("tr-TR")} km) düşük olamaz.` };
+  if (km > rz.arac.km + 5000) return { hata: `Kilometre, aracın son kaydından (${rz.arac.km.toLocaleString("tr-TR")} km) 5.000 km'den fazla yüksek görünüyor; değeri kontrol edin.` };
   if (!(yakit >= 1 && yakit <= 8)) return { hata: "Yakıt / şarj seviyesini seçin." };
   if (fd.get("kimlikGoruldu") !== "on") return { hata: "Kimlik ve ehliyetin görülerek doğrulandığını işaretleyin." };
   if (fd.get("provizyon") !== "on") return { hata: "Depozito provizyonu alınmadan teslim yapılamaz." };
@@ -65,7 +68,11 @@ export async function teslimTamamla(rezervasyonId: number, _o: TeslimDurumu, fd:
     await bildir(tx, { musteriId: rz.musteriId, eposta: rz.musteri.eposta, konu: `Kiralama sözleşmeniz ve taşıt teslim belgeniz (${kir.sozlesmeNo})`,
       icerik: `Sözleşme ${kir.sozlesmeNo}: ${rz.arac!.plaka}, teslim ${km.toLocaleString("tr-TR")} km, yakıt ${yakit}/8. Depozito provizyonu ${tl(f.depozito)}. İade: ${rz.iadeZamani.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}.` });
     return kir;
+  }).catch((e) => {
+    console.error("Teslim kaydedilemedi", e);
+    return null;
   });
+  if (!kiralama) return { hata: "Teslim kaydedilemedi. Girdiğiniz bilgileri kontrol edip yeniden deneyin." };
   await gunlugeYaz(k.id, "TESLIM", `${rz.rezervasyonNo} teslim edildi, sözleşme ${kiralama.sozlesmeNo}, KABİS ${kabis}`);
   redirect(`/panel/kiralamalar/${kiralama.id}?islem=teslim`);
 }

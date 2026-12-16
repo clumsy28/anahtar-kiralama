@@ -19,7 +19,7 @@ export function CezaFormu({ plakalar, bugun }: { plakalar: string[]; bugun: stri
         <div className="alan"><label htmlFor="ihlalSaat">İhlal saati</label><input id="ihlalSaat" type="time" name="ihlalSaat" defaultValue={a.ihlalSaat ?? "12:00"} required /></div>
         <div className="alan"><label htmlFor="tebligTarih">Tebliğ tarihi</label><input id="tebligTarih" type="date" name="tebligTarih" defaultValue={a.tebligTarih ?? bugun} max={bugun} required />
           <span className="ipucu">İtiraz süresi bu tarihten itibaren 15 gündür.</span></div>
-        <div className="alan"><label htmlFor="belgeNo">Belge / tutanak no</label><input id="belgeNo" name="belgeNo" defaultValue={a.belgeNo} required /></div>
+        <div className="alan"><label htmlFor="belgeNo">Belge / tutanak no</label><input id="belgeNo" name="belgeNo" defaultValue={a.belgeNo} maxLength={30} required /></div>
         <div className="alan"><label htmlFor="tutar">Tutar (TL)</label><input id="tutar" name="tutar" inputMode="decimal" defaultValue={a.tutar} required /></div>
         <div className="alan"><label htmlFor="aciklama">Açıklama</label><input id="aciklama" name="aciklama" defaultValue={a.aciklama} placeholder="Ör. hız sınırı aşımı, D-100 Kartal" /></div>
         {d.hata && <div className="hata-kutusu tam" role="alert">{d.hata}</div>}

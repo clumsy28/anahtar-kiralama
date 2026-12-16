@@ -19,13 +19,14 @@ export async function iadeTamamla(kiralamaId: number, _o: IadeDurumu, fd: FormDa
   const km = Number(fd.get("km")), yakit = Number(fd.get("yakit"));
   const hasarlar = JSON.parse(String(fd.get("hasarlar") ?? "[]")) as { bolge: string; tur: string; x: number; y: number }[];
   const fotolar = JSON.parse(String(fd.get("fotolar") ?? "[]")) as { aciklama: string; veri: string }[];
-  if (!Number.isFinite(km) || km < teslim.km) return { hata: `İade km'si teslimdeki km'den (${teslim.km.toLocaleString("tr-TR")}) düşük olamaz.` };
+  if (!Number.isInteger(km) || km < teslim.km) return { hata: `İade km'si teslimdeki km'den (${teslim.km.toLocaleString("tr-TR")}) düşük olamaz.` };
+  if (km - teslim.km > 30000) return { hata: `İade km'si teslimdeki km'den (${teslim.km.toLocaleString("tr-TR")}) 30.000 km'den fazla yüksek görünüyor; değeri kontrol edin.` };
   if (!(yakit >= 0 && yakit <= 8)) return { hata: "Yakıt seviyesini seçin." };
   if (fd.get("musteriOnay") !== "on") return { hata: "Müşterinin iade belgesini ve hesap dökümünü gördüğünü işaretleyin." };
   const simdi = new Date();
   const f = fiyatHesapla({ gunlukFiyat: Number(rz.sinif.gunlukFiyat), depozito: Number(rz.sinif.depozito), gunlukKmLimiti: rz.sinif.gunlukKmLimiti }, rz.alisZamani, rz.iadeZamani);
   const ek = ekUcretHesapla({ planlananIade: rz.iadeZamani, gercekIade: simdi, cikisKm: teslim.km, donusKm: km, cikisYakit: teslim.yakitSeviyesi, donusYakit: yakit, kmHakki: f.kmHakki, kmAsimUcreti: Number(rz.sinif.kmAsimUcreti), gunlukFiyat: f.gunlukFiyat });
-  await db.$transaction(async (tx) => {
+  const kaydedildi = await db.$transaction(async (tx) => {
     const form = await tx.kontrolFormu.create({ data: { kiralamaId: kir.id, personelId: k.id, tip: "IADE", zaman: simdi, km, yakitSeviyesi: yakit } });
     for (const h of hasarlar) await tx.hasar.create({ data: { aracId: rz.arac!.id, formId: form.id, bolge: h.bolge.slice(0, 40), tur: h.tur as never, konumX: Math.round(h.x), konumY: Math.round(h.y), durum: "ACIK" } });
     if (fotolar.length) await tx.fotograf.createMany({ data: fotolar.slice(0, 12).map((p) => ({ formId: form.id, aciklama: p.aciklama.slice(0, 40), dosyaYolu: p.veri })) });
@@ -35,7 +36,12 @@ export async function iadeTamamla(kiralamaId: number, _o: IadeDurumu, fd: FormDa
     await tx.arac.update({ where: { id: rz.arac!.id }, data: { km, durum: hasarlar.length ? "BAKIMDA" : "HAZIRLIKTA", subeId: rz.iadeSubeId } });
     await bildir(tx, { musteriId: rz.musteriId, eposta: rz.musteri.eposta, konu: `Taşıt iade belgeniz ve hesap dökümü (${kir.sozlesmeNo})`,
       icerik: `İade: ${km.toLocaleString("tr-TR")} km (${ek.yapilanKm.toLocaleString("tr-TR")} km kullanım), yakıt ${yakit}/8. ${ek.kalemler.length ? `Ek ücretler: ${ek.kalemler.map((x) => `${x.ad} ${tl(x.tutar)}`).join(", ")}.` : "Ek ücret yok."} ${hasarlar.length ? "Yeni hasar kaydedildi; bağımsız ekspertiz raporu çıkmadan size bir bedel yansıtılmaz." : ""} Depozito provizyonu en geç 7 gün içinde kaldırılacaktır.` });
+    return true;
+  }).catch((e) => {
+    console.error("İade kaydedilemedi", e);
+    return false;
   });
+  if (!kaydedildi) return { hata: "İade kaydedilemedi. Girdiğiniz bilgileri kontrol edip yeniden deneyin." };
   await gunlugeYaz(k.id, "IADE", `${kir.sozlesmeNo} iade alındı, ek ücret ${tl(ek.toplam)}${hasarlar.length ? `, ${hasarlar.length} yeni hasar` : ""}`);
   redirect(`/panel/kiralamalar/${kir.id}?islem=iade`);
 }

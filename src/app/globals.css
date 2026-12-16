@@ -225,7 +225,7 @@ table.liste .sag { text-align: right; }
 .bilgi-izgara div { border-left: 3px solid var(--cizgi); padding-left: 10px; }
 .bilgi-izgara b { display: block; font-size: 12.5px; color: var(--gri); }
 .sekmeler { display: flex; gap: 6px; flex-wrap: wrap; }
-.sekmeler a { padding: 7px 12px 5px; border-radius: 999px; border: 1.5px solid var(--cizgi); background: var(--beyaz); font-weight: 700; font-size: 13.5px; color: var(--asfalt); }
+.sekmeler a { display: inline-flex; align-items: center; padding: 7px 12px 5px; border-radius: 999px; border: 1.5px solid var(--cizgi); background: var(--beyaz); font-weight: 700; font-size: 13.5px; color: var(--asfalt); }
 .sekmeler a.aktif { background: var(--asfalt); border-color: var(--asfalt); color: var(--beyaz); }
 
 /* araç planı */

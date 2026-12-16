@@ -12,7 +12,7 @@ export async function provizyonKaldir(kiralamaId: number, fd: FormData) {
   const kir = await db.kiralama.findUnique({ where: { id: kiralamaId }, include: { rezervasyon: { include: { musteri: true, odemeler: true } } } });
   if (!kir || kir.durum !== "KAPANDI" || kir.depozitoIadeZamani) return;
   const provizyon = kir.rezervasyon.odemeler.find((o) => o.tur === "PROVIZYON" && o.durum === "BASARILI");
-  const mahsup = Math.max(0, Number(fd.get("mahsup") || 0));
+  const mahsup = Math.min(Math.max(0, Number(fd.get("mahsup")) || 0), provizyon ? Number(provizyon.tutar) : 0);
   const aciklama = String(fd.get("aciklama") ?? "").trim() || "HGS geçişleri";
   await db.$transaction(async (tx) => {
     if (mahsup > 0) {

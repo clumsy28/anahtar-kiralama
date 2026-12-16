@@ -59,7 +59,7 @@ async function Icerik({ params }: { params: Promise<{ id: string }> }) {
                   <span>{yaz.kisa(h.tespitZamani)}{h.tahminiMaliyet ? `, tahmini ${tl(Number(h.tahminiMaliyet))}` : ""}. Ekspertiz: {h.ekspertizRaporNo ?? "yok (müşteriye yansıtılamaz)"}</span>
                   {ops && h.durum === "ACIK" && (
                     <form action={hasarGuncelle.bind(null, h.id)} style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center", flexWrap: "wrap" }}>
-                      <input className="girdi" name="ekspertiz" defaultValue={h.ekspertizRaporNo ?? ""} placeholder="Ekspertiz rapor no" style={{ maxWidth: 180, minHeight: 32, padding: "4px 8px 2px" }} />
+                      <input className="girdi" name="ekspertiz" maxLength={30} defaultValue={h.ekspertizRaporNo ?? ""} placeholder="Ekspertiz rapor no" style={{ maxWidth: 180, minHeight: 32, padding: "4px 8px 2px" }} />
                       <label style={{ fontSize: 13 }}><input type="checkbox" name="onarildi" /> onarıldı</label>
                       <button className="dugme ikincil kucuk" type="submit">Kaydet</button>
                     </form>

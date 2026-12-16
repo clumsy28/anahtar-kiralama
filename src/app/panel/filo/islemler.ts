@@ -21,11 +21,17 @@ export async function bakimEkle(aracId: number, fd: FormData) {
   const k = await yetkiIste("OPERASYON");
   const tarih = (s: FormDataEntryValue | null) => (s && String(s) ? new Date(`${s}T00:00:00Z`) : null);
   const islem = tarih(fd.get("islemTarihi"));
-  if (!islem) return;
+  if (!islem || Number.isNaN(islem.getTime())) return;
+  // Boş ya da akla yatkın aralığın dışındaki sayılar kaydedilmez
+  const sayi = (v: FormDataEntryValue | null, ust: number) => {
+    const n = Number(v);
+    return v !== null && String(v) !== "" && Number.isFinite(n) && n >= 0 && n <= ust ? n : null;
+  };
   await db.bakim.create({ data: {
-    aracId, tur: String(fd.get("tur")) as never, islemTarihi: islem, km: Number(fd.get("km") || 0),
-    tutar: fd.get("tutar") ? Number(fd.get("tutar")) : null, gecerlilikBitis: tarih(fd.get("gecerlilikBitis")),
-    sonrakiKm: fd.get("sonrakiKm") ? Number(fd.get("sonrakiKm")) : null, aciklama: String(fd.get("aciklama") ?? "") || null,
+    aracId, tur: String(fd.get("tur")) as never, islemTarihi: islem, km: Math.round(sayi(fd.get("km"), 2_000_000) ?? 0),
+    tutar: sayi(fd.get("tutar"), 10_000_000), gecerlilikBitis: tarih(fd.get("gecerlilikBitis")),
+    sonrakiKm: sayi(fd.get("sonrakiKm"), 2_000_000) === null ? null : Math.round(Number(fd.get("sonrakiKm"))),
+    aciklama: String(fd.get("aciklama") ?? "").trim() || null,
   } });
   await gunlugeYaz(k.id, "BAKIM", `Araç #${aracId} için ${fd.get("tur")} kaydı`);
   refresh();
@@ -33,7 +39,7 @@ export async function bakimEkle(aracId: number, fd: FormData) {
 
 export async function hasarGuncelle(hasarId: number, fd: FormData) {
   const k = await yetkiIste("OPERASYON");
-  const ekspertiz = String(fd.get("ekspertiz") ?? "").trim();
+  const ekspertiz = String(fd.get("ekspertiz") ?? "").trim().slice(0, 30);
   const onarildi = fd.get("onarildi") === "on";
   await db.hasar.update({ where: { id: hasarId }, data: { ekspertizRaporNo: ekspertiz || null, ...(onarildi ? { durum: "ONARILDI" } : {}) } });
   await gunlugeYaz(k.id, "HASAR", `Hasar #${hasarId} güncellendi${onarildi ? " (onarıldı)" : ""}`);
