@@ -91,7 +91,9 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
 .menu-anahtari, .menu-dugmesi { display: none; }
 @media (max-width: 1180px) { .site-ust { padding: 14px 24px; } .site-menu nav { gap: 18px; font-size: 14.5px; } .site-menu { gap: 16px; } }
 .adim-serit { justify-content: center; border-top: 1px solid var(--cizgi); }
-.site-govde { background: var(--beyaz); min-height: 60vh; }
+/* Kısa sayfalarda da alt bilgi ekranın en altında dursun */
+.site-sayfa { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--beyaz); }
+.site-govde { background: var(--beyaz); flex: 1 0 auto; }
 .site-alt { background: var(--asfalt); color: #C9D0D7; padding: 30px 48px 22px; font-size: 13.5px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 26px; }
 .site-alt strong { color: var(--beyaz); display: block; margin-bottom: 8px; }
 .site-alt > div:not(.alt-marka):not(.alt-serit) { display: flex; flex-direction: column; gap: 5px; }

@@ -4,7 +4,7 @@ import { SiteUst } from "@/components/SiteUst";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className="site-sayfa">
       <SiteUst />
       <main className="site-govde">{children}</main>
       <footer className="site-alt">
@@ -36,6 +36,6 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           <Link href="/giris">Personel girişi</Link>
         </div>
       </footer>
-    </>
+    </div>
   );
 }
