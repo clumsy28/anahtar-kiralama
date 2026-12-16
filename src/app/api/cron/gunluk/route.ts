@@ -1,6 +1,6 @@
 import { bildir } from "@/lib/bildirim";
 import { db } from "@/lib/db";
-import { BEKLEME_SURESI_MS, gelmediSiniri } from "@/lib/kurallar";
+import { beklemeSuresiDolanlariKapat, gelmediSiniri } from "@/lib/kurallar";
 import { uyarilariGetir } from "@/lib/uyarilar";
 import { gunEkle, trGunBasi, yaz } from "@/lib/zaman";
 
@@ -17,10 +17,7 @@ export async function GET(request: Request) {
     return Response.json({ hata: "yetkisiz" }, { status: 401 });
   }
   const simdi = new Date();
-  const zamanAsimi = await db.rezervasyon.updateMany({
-    where: { durum: "BEKLEMEDE", olusturmaZamani: { lt: new Date(simdi.getTime() - BEKLEME_SURESI_MS) } },
-    data: { durum: "IPTAL", iptalZamani: simdi, iptalNedeni: "30 dakika içinde ödeme yapılmadı" },
-  });
+  const zamanAsimi = await beklemeSuresiDolanlariKapat(db, simdi);
 
   const bekleyen = await db.rezervasyon.findMany({ where: { durum: "ONAYLANDI", alisZamani: { lt: simdi } } });
   let gelmedi = 0;

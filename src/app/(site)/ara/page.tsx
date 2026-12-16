@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AracSilueti, Yukleniyor } from "@/components/ortak";
 import { Levha, LevhaIskelet } from "@/components/Levha";
-import { aramaCoz, aramaSorgusu } from "@/lib/arama";
+import { aramaCoz, aramaSorgusu, subeDenetle } from "@/lib/arama";
 import { db } from "@/lib/db";
 import { tl } from "@/lib/etiketler";
 import { fiyatHesapla } from "@/lib/fiyat";
@@ -17,7 +17,8 @@ type Sp = Promise<Record<string, string | string[] | undefined>>;
 async function Sonuclar({ searchParams }: { searchParams: Sp }) {
   const sp = await searchParams;
   await io();
-  const { p, hata, ham } = aramaCoz(sp);
+  const { p, hata: aramaHatasi, ham } = aramaCoz(sp);
+  const hata = aramaHatasi ?? (p ? await subeDenetle(p) : null);
   return (
     <>
       <Levha deger={ham} baslik="Tarihleri değiştirmek ister misiniz?" />

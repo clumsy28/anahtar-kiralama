@@ -41,8 +41,8 @@ const UyeSemasi = z.object({
   adSoyad: z.string().trim().min(5, "Adınızı ve soyadınızı yazın.").max(80),
   kimlik: z.string().trim().min(6, "T.C. kimlik numaranızı girin.").max(20),
   telefon: z.string().trim().regex(/^0?5\d{2}\s?\d{3}\s?\d{2}\s?\d{2}$/, "Cep telefonunu 05xx xxx xx xx biçiminde girin."),
-  eposta: z.string().trim().toLowerCase().email("Geçerli bir e-posta adresi girin."),
-  parola: z.string().min(8, "Parola en az 8 karakter olmalı."),
+  eposta: z.string().trim().toLowerCase().max(120, "E-posta adresi en fazla 120 karakter olabilir.").email("Geçerli bir e-posta adresi girin."),
+  parola: z.string().min(8, "Parola en az 8 karakter olmalı.").max(72, "Parola en fazla 72 karakter olabilir."),
   parola2: z.string(),
   aydinlatma: z.literal("on", { message: "Üyelik için aydınlatma metnini okuduğunuzu onaylayın." }),
   kampanya: z.string().optional(),
@@ -67,10 +67,17 @@ export async function uyeOl(_o: FormDurumu, fd: FormData): Promise<FormDurumu> {
   if (mevcut) {
     // Daha önce üye olmadan rezervasyon yapmış müşteri: aynı e-postayla üye olursa eski rezervasyonları hesabına gelir.
     if (mevcut.parolaOzeti) return { hata: "Bu kimlik numarasıyla açılmış bir üyelik zaten var. Giriş yapmayı deneyin.", alanlar };
-    if ((mevcut.eposta ?? "").toLowerCase() !== v.eposta) {
-      return { hata: "Bu kimlik numarasıyla daha önce başka bir e-posta adresi kullanılarak rezervasyon yapılmış. Lütfen o e-posta adresiyle üye olun.", alanlar };
+    // Kayıt, ancak daha önce verilen e-posta (e-posta yoksa cep telefonu) bilinirse hesaba bağlanır;
+    // yalnızca kimlik numarasını bilen biri başkasının rezervasyonlarını göremez.
+    const rakam = (s: string | null) => (s ?? "").replace(/\D/g, "").slice(-10);
+    if (mevcut.eposta) {
+      if (mevcut.eposta.toLowerCase() !== v.eposta) {
+        return { hata: "Bu kimlik numarasıyla daha önce başka bir e-posta adresi kullanılarak rezervasyon yapılmış. Lütfen o e-posta adresiyle üye olun.", alanlar };
+      }
+    } else if (rakam(mevcut.telefon) !== rakam(telefon)) {
+      return { hata: "Bu kimlik numarasıyla daha önce şubemizden kiralama yapılmış. Üye olmak için o kiralamada verdiğiniz cep telefonunu girin ya da şubemizle görüşün.", alanlar };
     }
-    await db.musteri.update({ where: { id: mevcut.id }, data: { parolaOzeti, uyelikZamani: simdi, telefon, kvkkOnayZamani: simdi, kampanyaOnayi: v.kampanya === "on" } });
+    await db.musteri.update({ where: { id: mevcut.id }, data: { parolaOzeti, uyelikZamani: simdi, eposta: v.eposta, telefon, kvkkOnayZamani: simdi, kampanyaOnayi: v.kampanya === "on" } });
     musteriId = mevcut.id;
   } else {
     const m = await db.musteri.create({ data: {
@@ -139,7 +146,9 @@ export async function rezervasyonIptal(fd: FormData) {
   const kapora = rz.odemeler.filter((o) => o.tur === "KAPORA" && o.durum === "BASARILI").reduce((t, o) => t + Number(o.tutar), 0);
   const iade = Math.max(0, kapora - ucret);
   await db.$transaction(async (tx) => {
-    await tx.rezervasyon.update({ where: { id: rz.id }, data: { durum: "IPTAL", iptalZamani: new Date(), iptalNedeni: ucret && kapora ? `Müşteri iptali (son 24 saat, ${tl(Math.min(ucret, kapora))} kesinti)` : "Müşteri iptali (ücretsiz)" } });
+    // Çift tıklamada iade iki kez yazılmasın: yalnızca hâlâ iptal edilebilir durumdaki kayıt güncellenir.
+    const g = await tx.rezervasyon.updateMany({ where: { id: rz.id, durum: { in: ["ONAYLANDI", "BEKLEMEDE"] } }, data: { durum: "IPTAL", iptalZamani: new Date(), iptalNedeni: ucret && kapora ? `Müşteri iptali (son 24 saat, ${tl(Math.min(ucret, kapora))} kesinti)` : "Müşteri iptali (ücretsiz)" } });
+    if (g.count === 0) return;
     if (iade > 0) await tx.odeme.create({ data: { rezervasyonId: rz.id, tur: "KAPORA", tutar: iade, yontem: "KART", durum: "IADE", posReferans: "IADE-TEST" } });
     await bildir(tx, { musteriId: rz.musteriId, telefon: rz.musteri.telefon, eposta: rz.musteri.eposta, konu: `Rezervasyon iptal edildi: ${no}`,
       icerik: `${no} numaralı rezervasyonunuz iptal edildi.${iade > 0 ? ` ${tl(iade)} kartınıza 7 gün içinde iade edilecektir.` : ""}` });

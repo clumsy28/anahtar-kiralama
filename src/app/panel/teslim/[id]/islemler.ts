@@ -6,7 +6,7 @@ import { bildir } from "@/lib/bildirim";
 import { db } from "@/lib/db";
 import { tl } from "@/lib/etiketler";
 import { fiyatHesapla } from "@/lib/fiyat";
-import { sozlesmeNoUret } from "@/lib/kurallar";
+import { sozlesmeNoUret, teslimEngeli } from "@/lib/kurallar";
 import { onayKodu } from "@/lib/smsKodu";
 import { gunlugeYaz, kullaniciGetir } from "@/lib/yetki";
 
@@ -15,6 +15,17 @@ export type TeslimDurumu = { hata?: string; kodGonderildi?: boolean };
 type Hasar = { bolge: string; tur: string; x: number; y: number };
 type Foto = { aciklama: string; veri: string };
 const KABIS_NO = /^[0-9A-Za-z-]{5,30}$/;
+const HASAR_TURLERI = ["CIZIK", "GOCUK", "KIRIK", "CAM", "IC_MEKAN", "DIGER"];
+
+/** Formdaki JSON listesini okur; bozuk ya da liste olmayan veri boş liste sayılır. */
+function jsonDizi<T>(v: FormDataEntryValue | null): T[] {
+  try {
+    const d = JSON.parse(String(v ?? "[]"));
+    return Array.isArray(d) ? d : [];
+  } catch {
+    return [];
+  }
+}
 
 export async function onayKoduGonder(rezervasyonId: number): Promise<TeslimDurumu> {
   await kullaniciGetir();
@@ -39,11 +50,13 @@ export async function teslimTamamla(rezervasyonId: number, _o: TeslimDurumu, fd:
   const rz = await db.rezervasyon.findUnique({ where: { id: rezervasyonId }, include: { arac: true, sinif: true, musteri: true, odemeler: true } });
   if (!rz || rz.durum !== "ONAYLANDI" || !rz.arac) return { hata: "Bu rezervasyon teslime uygun değil (onaylı ve araç atanmış olmalı)." };
   if (rz.alisZamani.getTime() - Date.now() > 24 * 3600_000) return { hata: "Teslim, alış zamanından en erken 24 saat önce yapılabilir. Daha erken alış için önce rezervasyon tarihini değiştirin." };
+  const engel = await teslimEngeli(db, rz);
+  if (engel) return { hata: engel };
   const km = Number(fd.get("km")), yakit = Number(fd.get("yakit"));
   const kabis = String(fd.get("kabisNo") ?? "").trim();
   const kod = String(fd.get("kod") ?? "").replace(/\D/g, "");
-  const hasarlar = JSON.parse(String(fd.get("hasarlar") ?? "[]")) as Hasar[];
-  const fotolar = JSON.parse(String(fd.get("fotolar") ?? "[]")) as Foto[];
+  const hasarlar = jsonDizi<Hasar>(fd.get("hasarlar")).filter((h) => typeof h?.bolge === "string" && HASAR_TURLERI.includes(h.tur) && Number.isFinite(h.x) && Number.isFinite(h.y)).slice(0, 30);
+  const fotolar = jsonDizi<Foto>(fd.get("fotolar")).filter((p) => typeof p?.veri === "string" && p.veri.startsWith("data:image/") && typeof p.aciklama === "string");
   if (kabis.length < 5) return { hata: "KABİS bildirim numarası girilmeden teslim tamamlanamaz (Kimlik Bildirme Kanunu ek md. 3)." };
   if (!KABIS_NO.test(kabis)) return { hata: "KABİS bildirim numarası en fazla 30 karakter olabilir ve yalnızca rakam, harf ve tire içerebilir. Bu alana sürücü bilgilerini değil, KABİS'in verdiği bildirim numarasını girin." };
   if (!Number.isInteger(km) || km < rz.arac.km) return { hata: `Kilometre, aracın son kaydından (${rz.arac.km.toLocaleString("tr-TR")} km) düşük olamaz.` };
@@ -59,6 +72,10 @@ export async function teslimTamamla(rezervasyonId: number, _o: TeslimDurumu, fd:
     - rz.odemeler.filter((o) => o.tur === "KAPORA" && o.durum === "IADE").reduce((t, o) => t + Number(o.tutar), 0);
   const simdi = new Date();
   const kiralama = await db.$transaction(async (tx) => {
+    // Çift tıklamada ikinci gönderim ikinci bir kiralama açmasın; araç durumu da işlem içinde yeniden denetlenir.
+    const al = await tx.rezervasyon.updateMany({ where: { id: rz.id, durum: "ONAYLANDI" }, data: { durum: "KIRADA" } });
+    if (al.count === 0) throw new Error("ZATEN_TESLIM");
+    if (await teslimEngeli(tx, rz)) throw new Error("ENGEL");
     const kir = await tx.kiralama.create({ data: {
       rezervasyonId: rz.id, sozlesmeNo: await sozlesmeNoUret(tx, simdi), kabisBildirimNo: kabis, kabisBildirimZamani: simdi,
       smsOnayZamani: simdi, toplamTutar: rz.tutar, durum: "ACIK",
@@ -72,15 +89,17 @@ export async function teslimTamamla(rezervasyonId: number, _o: TeslimDurumu, fd:
     const kalan = Number(rz.tutar) - odenen;
     if (kalan > 0) await tx.odeme.create({ data: { rezervasyonId: rz.id, tur: "KIRA", tutar: kalan, yontem: "KART", posReferans: `TEST-${Date.now() % 1_000_000}`, durum: "BASARILI" } });
     await tx.odeme.create({ data: { rezervasyonId: rz.id, tur: "PROVIZYON", tutar: f.depozito, yontem: "KART", posReferans: `PRV-${Date.now() % 1_000_000}`, durum: "BASARILI" } });
-    await tx.rezervasyon.update({ where: { id: rz.id }, data: { durum: "KIRADA" } });
     await tx.arac.update({ where: { id: rz.aracId! }, data: { durum: "KIRADA", km } });
     await bildir(tx, { musteriId: rz.musteriId, eposta: rz.musteri.eposta, konu: `Kiralama sözleşmeniz ve taşıt teslim belgeniz (${kir.sozlesmeNo})`,
       icerik: `Sözleşme ${kir.sozlesmeNo}: ${rz.arac!.plaka}, teslim ${km.toLocaleString("tr-TR")} km, yakıt ${yakit}/8. Depozito provizyonu ${tl(f.depozito)}. İade: ${rz.iadeZamani.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}.` });
     return kir;
   }).catch((e) => {
+    if (e instanceof Error && (e.message === "ZATEN_TESLIM" || e.message === "ENGEL")) return e.message;
     console.error("Teslim kaydedilemedi", e);
     return null;
   });
+  if (kiralama === "ZATEN_TESLIM") return { hata: "Bu rezervasyonun teslimi zaten yapılmış. Bugün ekranından kiralamayı açabilirsiniz." };
+  if (kiralama === "ENGEL") return { hata: "Araç az önce başka bir işlemde kullanıldı; sayfayı yenileyip yeniden deneyin." };
   if (!kiralama) return { hata: "Teslim kaydedilemedi. Girdiğiniz bilgileri kontrol edip yeniden deneyin." };
   await gunlugeYaz(k.id, "TESLIM", `${rz.rezervasyonNo} teslim edildi, sözleşme ${kiralama.sozlesmeNo}, KABİS ${kabis}`);
   redirect(`/panel/kiralamalar/${kiralama.id}?islem=teslim`);

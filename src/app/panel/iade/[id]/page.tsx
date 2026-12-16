@@ -6,6 +6,7 @@ import { fiyatHesapla } from "@/lib/fiyat";
 import { yaz } from "@/lib/zaman";
 import { kullaniciGetir } from "@/lib/yetki";
 import { IadeFormu } from "./IadeFormu";
+import { kayitNo } from "@/lib/adres";
 
 export const metadata = { title: "Taşıt iade belgesi" };
 
@@ -13,7 +14,7 @@ async function Icerik({ params }: { params: Promise<{ id: string }> }) {
   const k = await kullaniciGetir();
   const { id } = await params;
   const kir = await db.kiralama.findUnique({
-    where: { id: Number(id) },
+    where: { id: kayitNo(id) },
     include: { formlar: true, rezervasyon: { include: { sinif: true, musteri: true, surucu: true, iadeSube: true, arac: { include: { hasarlar: { where: { durum: "ACIK" }, orderBy: { tespitZamani: "asc" } } } } } } },
   });
   if (!kir) return <div className="hata-kutusu">Kiralama bulunamadı.</div>;

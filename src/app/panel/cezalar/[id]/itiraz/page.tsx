@@ -6,6 +6,7 @@ import { itirazSonTarihi } from "@/lib/kurallar";
 import { yaz } from "@/lib/zaman";
 import { yetkiIste } from "@/lib/yetki";
 import { YazdirDugmesi } from "../../../kiralamalar/[id]/sozlesme/YazdirDugmesi";
+import { kayitNo } from "@/lib/adres";
 
 export const metadata = { title: "İtiraz dosyası" };
 
@@ -13,8 +14,9 @@ export const metadata = { title: "İtiraz dosyası" };
 async function Dosya({ params }: { params: Promise<{ id: string }> }) {
   await yetkiIste("OPERASYON");
   const { id } = await params;
-  const c = await db.ceza.findUnique({ where: { id: Number(id) }, include: { arac: true, kiralama: { include: { formlar: true, suruculer: { include: { surucu: true } }, rezervasyon: { include: { musteri: true } } } } } });
+  const c = await db.ceza.findUnique({ where: { id: kayitNo(id) }, include: { arac: true, kiralama: { include: { formlar: true, suruculer: { include: { surucu: true } }, rezervasyon: { include: { musteri: true } } } } } });
   if (!c || !c.kiralama) return <div className="hata-kutusu">Eşleşmiş bir kiralama yok; itiraz dosyası hazırlanamaz.</div>;
+  if (c.tur !== "TRAFIK" || !["ESLESTIRILDI", "ITIRAZ_EDILDI"].includes(c.durum)) return <div className="hata-kutusu">İtiraz dosyası yalnızca firmaya kesilmiş ve kiracıyla eşleşmiş trafik cezaları için hazırlanır.</div>;
   const kr = c.kiralama, t = kr.formlar.find((f) => f.tip === "TESLIM"), i = kr.formlar.find((f) => f.tip === "IADE");
   return (
     <>

@@ -31,6 +31,17 @@ export function gunEkle(d: Date, gun: number): Date {
   return new Date(d.getTime() + gun * GUN_MS);
 }
 
+/** İki an arasındaki takvim günü farkı (İstanbul saatine göre). Gece yarısından sonra da doğru sayar. */
+export function kalanGun(d: Date, simdi: Date = new Date()): number {
+  const gun = (x: Date) => Date.parse(`${trGunAnahtari(x)}T00:00:00Z`);
+  return Math.round((gun(d) - gun(simdi)) / GUN_MS);
+}
+
+/** Tarihe göre gün değeri saklanan (date) alanlar için: "YYYY-MM-DD" → o günün UTC gece yarısı. */
+export function tarihDegeri(tarih: string): Date {
+  return new Date(`${tarih}T00:00:00Z`);
+}
+
 const fmtTarih = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" });
 const fmtKisa = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "short" });
 const fmtGunAdi = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", weekday: "long" });
@@ -41,6 +52,8 @@ const fmtTarihSaat = new Intl.DateTimeFormat("tr-TR", {
 export const yaz = {
   tarih: (d: Date) => fmtTarih.format(d),
   kisa: (d: Date) => fmtKisa.format(d),
+  /** Kısa tarih; içinde bulunulan yıldan farklıysa yıl da yazılır (ör. "9 Ara 2027"). */
+  kisaYil: (d: Date, simdi: Date = new Date()) => trGunAnahtari(d).slice(0, 4) === trGunAnahtari(simdi).slice(0, 4) ? fmtKisa.format(d) : `${fmtKisa.format(d)} ${trGunAnahtari(d).slice(0, 4)}`,
   gunAdi: (d: Date) => fmtGunAdi.format(d),
   tarihGun: (d: Date) => `${fmtTarih.format(d)} ${fmtGunAdi.format(d)}`,
   saat: (d: Date) => trSaat(d).replace(":", "."),
@@ -48,8 +61,10 @@ export const yaz = {
   uzun: (d: Date) => `${fmtTarih.format(d)} ${fmtGunAdi.format(d)}, ${trSaat(d).replace(":", ".")}`,
 };
 
-/** İki tarih arasındaki tam yıl farkı (yaş, ehliyet yılı) */
+/** İki tarih arasındaki tam yıl farkı (yaş, ehliyet yılı). "eski" bir gün değeridir (UTC gece yarısı),
+ *  "yeni" ise alış anıdır; alış anı İstanbul takvim gününe çevrilerek karşılaştırılır. */
 export function yilFarki(eski: Date, yeni: Date): number {
+  yeni = new Date(yeni.getTime() + TR_OFSET_DK * 60 * 1000);
   let y = yeni.getUTCFullYear() - eski.getUTCFullYear();
   const m = yeni.getUTCMonth() - eski.getUTCMonth();
   if (m < 0 || (m === 0 && yeni.getUTCDate() < eski.getUTCDate())) y--;

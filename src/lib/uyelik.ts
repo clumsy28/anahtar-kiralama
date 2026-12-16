@@ -29,7 +29,8 @@ export async function uyeIste(sonra: string): Promise<Uye> {
 
 /** Yönlendirme adresi yalnızca site içi bir yol olabilir (açık yönlendirme engeli). */
 export function guvenliYol(yol: string | undefined, varsayilan = "/hesap"): string {
-  return yol && yol.startsWith("/") && !yol.startsWith("//") ? yol : varsayilan;
+  // "/\\site.com" gibi ters bölü içeren yollar tarayıcıda "//site.com" sayılır; boşluk ve denetim karakterleri de reddedilir.
+  return yol && /^\/(?![/\\])[^\\\s\u0000-\u001f]*$/.test(yol) ? yol : varsayilan;
 }
 
 const buyuk = (s: string) => s.toLocaleUpperCase("tr-TR").replace(/\s+/g, " ").trim();

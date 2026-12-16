@@ -4,15 +4,16 @@ import { DurumEtiketi, Plaka, Yukleniyor } from "@/components/ortak";
 import { db } from "@/lib/db";
 import { CEZA_DURUMU, CEZA_TURU, tl } from "@/lib/etiketler";
 import { itirazSonTarihi } from "@/lib/kurallar";
-import { GUN_MS, trGunBasi, yaz } from "@/lib/zaman";
+import { GUN_MS, kalanGun, trGunBasi, yaz } from "@/lib/zaman";
 import { yetkiIste } from "@/lib/yetki";
 import { cezaDurumDegistir } from "../islemler";
+import { kayitNo } from "@/lib/adres";
 
 async function Icerik({ params }: { params: Promise<{ id: string }> }) {
   await yetkiIste("OPERASYON");
   const { id } = await params;
   const c = await db.ceza.findUnique({
-    where: { id: Number(id) },
+    where: { id: kayitNo(id) },
     include: { arac: true, odemeler: true, kiralama: { include: { formlar: true, suruculer: { include: { surucu: true } }, rezervasyon: { include: { musteri: true, sinif: true } } } } },
   });
   if (!c) return <div className="hata-kutusu">Kayıt bulunamadı.</div>;
@@ -20,7 +21,7 @@ async function Icerik({ params }: { params: Promise<{ id: string }> }) {
   const teslim = kr?.formlar.find((f) => f.tip === "TESLIM")?.zaman;
   const iade = kr?.formlar.find((f) => f.tip === "IADE")?.zaman ?? kr?.rezervasyon.iadeZamani;
   const son = itirazSonTarihi(c.tebligTarihi);
-  const kalan = Math.ceil((son.getTime() - new Date().getTime()) / GUN_MS);
+  const kalan = kalanGun(son);
   const gecis = (yeni: Parameters<typeof cezaDurumDegistir>[1], metin: string, sinif = "dugme ikincil") =>
     <form action={cezaDurumDegistir.bind(null, c.id, yeni)}><button className={sinif} type="submit">{metin}</button></form>;
 

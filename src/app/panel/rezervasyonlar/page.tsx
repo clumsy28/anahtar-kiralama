@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { DurumEtiketi, Etiket, Plaka, Yukleniyor } from "@/components/ortak";
 import { db } from "@/lib/db";
+import { beklemeSuresiDolanlariKapat } from "@/lib/kurallar";
 import { KANAL, REZERVASYON_DURUMU, tl } from "@/lib/etiketler";
 import { gunEkle, trGunBasi, yaz } from "@/lib/zaman";
 import { kullaniciGetir } from "@/lib/yetki";
@@ -14,6 +15,7 @@ const GORUNUMLER: Record<string, string> = { gelecek: "Gelecek", bugun: "Bugün"
 
 async function Liste({ searchParams }: { searchParams: Sp }) {
   await kullaniciGetir();
+  await beklemeSuresiDolanlariKapat(db);
   const { goster = "gelecek", q = "" } = await searchParams;
   const simdi = new Date(), gb = trGunBasi(simdi);
   const filtre: Record<string, Prisma.RezervasyonWhereInput> = {

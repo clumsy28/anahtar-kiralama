@@ -1,4 +1,5 @@
-import { trTarihSaat } from "./zaman";
+import { db } from "./db";
+import { TR_OFSET_DK, trTarihSaat } from "./zaman";
 
 export type AramaParam = { alisSube: number; iadeSube: number; alis: Date; iade: Date };
 
@@ -21,4 +22,29 @@ export function aramaCoz(sp: Record<string, string | string[] | undefined>): { p
 
 export function aramaSorgusu(ham: Record<string, string>, ek: Record<string, string | number> = {}) {
   return new URLSearchParams({ ...ham, ...Object.fromEntries(Object.entries(ek).map(([k, v]) => [k, String(v)])) }).toString();
+}
+
+/** Şubenin çalışma saatini ("08.00–21.00") dakika aralığına çevirir. Saat yazmıyorsa (ör. "7/24") kısıt yoktur. */
+export function calismaAraligi(saatler: string | null): [number, number] | null {
+  const m = (saatler ?? "").match(/(\d{1,2})[.:](\d{2})\s*[–-]\s*(\d{1,2})[.:](\d{2})/);
+  return m ? [Number(m[1]) * 60 + Number(m[2]), Number(m[3]) * 60 + Number(m[4])] : null;
+}
+
+/** Verilen an şubenin çalışma saatleri içinde mi (İstanbul saatiyle)? */
+export function subeAcikMi(saatler: string | null, zaman: Date): boolean {
+  const a = calismaAraligi(saatler);
+  if (!a) return true;
+  const d = new Date(zaman.getTime() + TR_OFSET_DK * 60_000);
+  const dk = d.getUTCHours() * 60 + d.getUTCMinutes();
+  return dk >= a[0] && dk <= a[1];
+}
+
+/** Aramadaki şubelerin var olduğunu ve alış/iade saatlerinin şubelerin çalışma saatine uyduğunu denetler. */
+export async function subeDenetle(p: AramaParam): Promise<string | null> {
+  const subeler = await db.sube.findMany({ where: { id: { in: [p.alisSube, p.iadeSube] } } });
+  const alis = subeler.find((s) => s.id === p.alisSube), iade = subeler.find((s) => s.id === p.iadeSube);
+  if (!alis || !iade) return "Alış veya iade noktası bulunamadı. Lütfen aramayı yeniden yapın.";
+  if (!subeAcikMi(alis.saatler, p.alis)) return `${alis.ad} şubesi ${alis.saatler} saatleri arasında açık; alış saatini bu aralıkta seçin.`;
+  if (!subeAcikMi(iade.saatler, p.iade)) return `${iade.ad} şubesi ${iade.saatler} saatleri arasında açık; iade saatini bu aralıkta seçin.`;
+  return null;
 }

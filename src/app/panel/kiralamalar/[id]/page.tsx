@@ -7,6 +7,7 @@ import { depozitoSonTarihi } from "@/lib/kurallar";
 import { yaz } from "@/lib/zaman";
 import { kullaniciGetir } from "@/lib/yetki";
 import { provizyonKaldir } from "../islemler";
+import { kayitNo } from "@/lib/adres";
 
 type P = { params: Promise<{ id: string }>; searchParams: Promise<{ islem?: string }> };
 
@@ -14,7 +15,7 @@ async function Icerik({ params, searchParams }: P) {
   await kullaniciGetir();
   const [{ id }, { islem }] = await Promise.all([params, searchParams]);
   const kir = await db.kiralama.findUnique({
-    where: { id: Number(id) },
+    where: { id: kayitNo(id) },
     include: {
       rezervasyon: { include: { musteri: true, sinif: true, arac: true, alisSube: true, iadeSube: true, odemeler: { orderBy: { zaman: "asc" } } } },
       suruculer: { include: { surucu: true } },

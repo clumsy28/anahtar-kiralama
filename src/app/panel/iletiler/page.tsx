@@ -11,7 +11,7 @@ async function Liste() {
   const iletiler = await db.bildirim.findMany({ orderBy: { zaman: "desc" }, take: 80 });
   return (
     <section className="panel">
-      <header><h2>Son 80 ileti</h2></header>
+      <header><h2>{iletiler.length === 80 ? "Son 80 ileti" : `${iletiler.length} ileti`}</h2></header>
       {iletiler.length === 0 ? <p className="bos">Henüz ileti yok.</p> : (
         <table className="liste">
           <thead><tr><th>Zaman</th><th>Kanal</th><th>Alıcı</th><th>Konu ve içerik</th></tr></thead>

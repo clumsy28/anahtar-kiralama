@@ -4,10 +4,10 @@
  * Kişi adları rastgele birleştirilmiştir; e-postalar example.com, telefonlar 555'li ve kimlik numaraları geçersizdir.
  */
 import bcrypt from "bcryptjs";
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Musteri, PrismaClient, Surucu } from "@/generated/prisma/client";
 import { fiyatHesapla } from "./fiyat";
 import { kimlikOzeti, kimlikSifrele } from "./kimlik";
-import { GUN_MS, SAAT_MS, trGunBasi } from "./zaman";
+import { GUN_MS, SAAT_MS, tarihDegeri, trGunAnahtari, trGunBasi } from "./zaman";
 
 export const DEMO_PAROLA = "Anahtar2027";
 
@@ -126,7 +126,7 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
   araclar[3].km = 171400;
 
   // ---------------------------------------------------------------- müşteriler
-  const musteriler = [];
+  const musteriler: { m: Musteri; s: Surucu }[] = [];
   for (let i = 0; i < 90; i++) {
     const kurumsal = i < SIRKETLER.length;
     const ad = kurumsal ? SIRKETLER[i] : `${sec(ADLAR)} ${sec(SOYADLAR)}`;
@@ -153,15 +153,31 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
   }
 
   // ---------------------------------------------------------------- rezervasyonlar ve kiralamalar
-  let sozlesmeSayac = 0;
+  // Sözleşme numarası her yıl 1'den başlar (S26-00001, S27-00001); sayaç yıla göre tutulur.
+  const sozlesmeSayac: Record<string, number> = {};
   const kiralamaKayitlari: { kiralamaId: number; aracId: number; alis: Date; iade: Date; kabis: boolean; musteriId: number }[] = [];
   const kanalSec = () => sec(["WEB", "WEB", "WEB", "TELEFON", "TELEFON", "OFIS", "ACENTE", "KURUMSAL"] as const);
   const saatSec = () => sec([8, 9, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
   const danisman = personel[0], vale = personel[2];
+  // Aynı sürücü aynı anda iki araç kiralamış görünmesin: her müşterinin dolu zaman aralıkları tutulur.
+  const mesgul = new Map<number, [number, number][]>();
+  const musteriSec = (alis: Date, iade: Date) => {
+    const adaylar = musteriler.slice(0, 89), bas = Math.floor(r() * adaylar.length);
+    for (let d = 0; d < adaylar.length; d++) {
+      const aday = adaylar[(bas + d * 7) % adaylar.length];
+      const araliklar = mesgul.get(aday.m.id) ?? [];
+      if (araliklar.some(([b, e]) => alis.getTime() < e + 6 * SAAT_MS && iade.getTime() + 6 * SAAT_MS > b)) continue;
+      araliklar.push([alis.getTime(), iade.getTime()]);
+      mesgul.set(aday.m.id, araliklar);
+      return aday;
+    }
+    return null; // o tarihlerde boşta müşteri yoksa bu rezervasyon oluşturulmaz
+  };
 
   for (const a of araclar) {
     const s = siniflar.find((x) => x.id === a.sinifId)!;
     let t = -tam(55, 70);
+    let sonIade = 0; // aynı araçta iki kiralama arasında temizlik ve hazırlık için en az 2 saat bırakılır
     while (t < 26) {
       t += tam(0, 3);
       const sure = sec([1, 2, 2, 3, 3, 4, 4, 5, 6, 7, 9]);
@@ -172,7 +188,10 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
       // Gelecek takvim giderek seyrelsin: yakın günler dolu, uzak günlerde müsaitlik kalsın
       const gunSonra = (alis.getTime() - simdi.getTime()) / GUN_MS;
       if (gunSonra > 0 && r() > (gunSonra < 3 ? 0.85 : gunSonra < 10 ? 0.5 : 0.25)) continue;
-      const { m, s: surucu } = sec(musteriler.slice(0, 89));
+      if (alis.getTime() < sonIade + 2 * SAAT_MS) continue;
+      const secilen = musteriSec(alis, iade);
+      if (!secilen) continue;
+      const { m, s: surucu } = secilen;
       const kanal = kanalSec();
       const alisSube = sec(subeler), iadeSube = r() < 0.75 ? alisSube : sec(subeler);
       const fiyat = fiyatHesapla({ gunlukFiyat: Number(s.gunlukFiyat), depozito: Number(s.depozito), gunlukKmLimiti: s.gunlukKmLimiti }, alis, iade);
@@ -187,7 +206,7 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
       const aracAtanmis = durum !== "IPTAL" && (durum !== "ONAYLANDI" || yakin);
       const rez = await db.rezervasyon.create({
         data: {
-          rezervasyonNo: `A${String(alis.getUTCFullYear()).slice(2)}-${(100000 + Math.floor(r() * 899999)).toString(36).toUpperCase().slice(0, 5)}`,
+          rezervasyonNo: `A${trGunAnahtari(alis).slice(2, 4)}-${(100000 + Math.floor(r() * 899999)).toString(36).toUpperCase().slice(0, 5)}`,
           musteriId: m.id, surucuId: surucu.id, sinifId: s.id, aracId: aracAtanmis ? a.id : null,
           alisSubeId: alisSube.id, iadeSubeId: iadeSube.id, alisZamani: alis, iadeZamani: iade, kanal, tutar: fiyat.toplam, durum,
           olusturmaZamani: new Date(alis.getTime() - tam(1, 20) * GUN_MS),
@@ -196,17 +215,19 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
         },
       }).catch(() => null);
       if (!rez) continue;
+      if (durum !== "IPTAL" && durum !== "GELMEDI") sonIade = iade.getTime();
       if (kanal === "WEB" && durum !== "IPTAL") {
         await db.odeme.create({ data: { rezervasyonId: rez.id, tur: "KAPORA", tutar: fiyat.kapora, yontem: "KART", posReferans: `TEST-${tam(100000, 999999)}`, durum: "BASARILI", zaman: rez.olusturmaZamani } });
       }
       if (durum !== "TAMAMLANDI" && durum !== "KIRADA") continue;
 
       // Teslim
-      sozlesmeSayac++;
+      const sYil = trGunAnahtari(alis).slice(2, 4);
+      sozlesmeSayac[sYil] = (sozlesmeSayac[sYil] ?? 0) + 1;
       const kabisVar = r() > 0.04;
       const kir = await db.kiralama.create({
         data: {
-          rezervasyonId: rez.id, sozlesmeNo: `S${String(alis.getUTCFullYear()).slice(2)}-${String(sozlesmeSayac).padStart(5, "0")}`,
+          rezervasyonId: rez.id, sozlesmeNo: `S${sYil}-${String(sozlesmeSayac[sYil]).padStart(5, "0")}`,
           kabisBildirimNo: kabisVar ? String(tam(8000000, 8999999)) : null, kabisBildirimZamani: kabisVar ? new Date(alis.getTime() - 6 * 60_000) : null,
           smsOnayZamani: alis, toplamTutar: fiyat.toplam, durum: durum === "TAMAMLANDI" ? "KAPANDI" : "ACIK",
         },
@@ -252,16 +273,23 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
 
   // Bugün Kozyatağı'ndan en az birkaç teslim olsun: yarınki atanmamış rezervasyonlardan birkaçını bugüne çek
   // (atanmamış oldukları için çakışma kısıtı etkilenmez)
-  const atanmamis = await db.rezervasyon.findMany({ where: { durum: "ONAYLANDI", aracId: null }, take: 3, orderBy: { alisZamani: "asc" } });
-  for (const [i, rz] of atanmamis.entries()) {
-    const alis = gun(0, 15 + i, 30);
-    await db.rezervasyon.update({ where: { id: rz.id }, data: { alisSubeId: koz.id, alisZamani: alis, iadeZamani: new Date(alis.getTime() + 3 * GUN_MS) } });
+  // (müşterinin o günlerde başka bir kiralaması olmayanlar seçilir)
+  const atanmamis = await db.rezervasyon.findMany({ where: { durum: "ONAYLANDI", aracId: null }, take: 20, orderBy: { alisZamani: "asc" } });
+  let tasinan = 0;
+  for (const rz of atanmamis) {
+    if (tasinan === 3) break;
+    const alis = gun(0, 15 + tasinan, 30), iade = new Date(alis.getTime() + 3 * GUN_MS);
+    const dolu = await db.rezervasyon.count({ where: { musteriId: rz.musteriId, id: { not: rz.id }, durum: { in: ["ONAYLANDI", "KIRADA", "TAMAMLANDI"] },
+      alisZamani: { lt: new Date(iade.getTime() + 6 * SAAT_MS) }, iadeZamani: { gt: new Date(alis.getTime() - 6 * SAAT_MS) } } });
+    if (dolu) continue;
+    await db.rezervasyon.update({ where: { id: rz.id }, data: { alisSubeId: koz.id, alisZamani: alis, iadeZamani: iade } });
+    tasinan++;
   }
   // Ödeme bekleyen (yeni) bir çevrim içi rezervasyon
   {
-    const { m, s: surucu } = musteriler[20];
-    const alis = gun(9, 11);
-    await db.rezervasyon.create({ data: { rezervasyonNo: "A26-WEB01", musteriId: m.id, surucuId: surucu.id, sinifId: siniflar[1].id, alisSubeId: saw.id, iadeSubeId: saw.id, alisZamani: alis, iadeZamani: new Date(alis.getTime() + 4 * GUN_MS), kanal: "WEB", tutar: 8200, durum: "BEKLEMEDE", olusturmaZamani: new Date(simdi.getTime() - 5 * 60_000) } });
+    const alis = gun(9, 11), iade = new Date(alis.getTime() + 4 * GUN_MS);
+    const { m, s: surucu } = musteriSec(alis, iade) ?? musteriler[20];
+    await db.rezervasyon.create({ data: { rezervasyonNo: `A${trGunAnahtari(alis).slice(2, 4)}-WEB01`, musteriId: m.id, surucuId: surucu.id, sinifId: siniflar[1].id, alisSubeId: saw.id, iadeSubeId: saw.id, alisZamani: alis, iadeZamani: iade, kanal: "WEB", tutar: 8200, durum: "BEKLEMEDE", olusturmaZamani: new Date(simdi.getTime() - 5 * 60_000) } });
   }
 
   // ---------------------------------------------------------------- web sitesi üyeleri
@@ -290,7 +318,7 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
     const ihlal = new Date(k.alis.getTime() + (k.iade.getTime() - k.alis.getTime()) * 0.55);
     const c = await db.ceza.create({ data: {
       aracId: k.aracId, kiralamaId: k.kiralamaId, tur: p.tur, belgeNo: `${p.tur === "TRAFIK" ? "EDS" : p.tur === "HGS_OGS" ? "KGM" : "OTP"}-${tam(1000000, 9999999)}`,
-      ihlalZamani: ihlal, tebligTarihi: trGunBasi(new Date(simdi.getTime() - p.tebligGunOnce * GUN_MS)), tutar: p.tutar,
+      ihlalZamani: ihlal, tebligTarihi: tarihDegeri(trGunAnahtari(new Date(simdi.getTime() - p.tebligGunOnce * GUN_MS))), tutar: p.tutar,
       durum: p.durum as never, aciklama: p.aciklama,
     } });
     if (p.tahsil) await db.odeme.create({ data: { cezaId: c.id, tur: "CEZA", tutar: p.tutar, yontem: "KART", durum: "BASARILI", zaman: new Date(simdi.getTime() - 2 * GUN_MS) } });
@@ -327,6 +355,15 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
     const [bolge, x, y] = sec(BOLGELER);
     await db.hasar.create({ data: { aracId: a.id, bolge, tur: "CIZIK", konumX: x, konumY: y, durum: "ACIK", ekspertizRaporNo: `EKS-${tam(10000, 99999)}`, tahminiMaliyet: tam(5, 30) * 100, tespitZamani: gun(-tam(20, 120)) } });
   }
+
+  // Kiralamalar araç araç üretildiği için sözleşme numaraları en sonda teslim zamanına göre sıraya konur
+  // (gerçekte numara teslim anında verilir). Benzersizlik kısıtı yüzünden önce geçici numara yazılır.
+  await db.$executeRaw`UPDATE kiralama SET sozlesme_no = 'G-' || kiralama_id`;
+  await db.$executeRaw`UPDATE kiralama k SET sozlesme_no = 'S' || x.yy || '-' || lpad(x.sira::text, 5, '0')
+    FROM (SELECT f.kiralama_id, to_char(f.zaman AT TIME ZONE 'Europe/Istanbul', 'YY') yy,
+            row_number() OVER (PARTITION BY to_char(f.zaman AT TIME ZONE 'Europe/Istanbul', 'YY') ORDER BY f.zaman, f.kiralama_id) sira
+          FROM kontrol_formu f WHERE f.tip = 'TESLIM') x
+    WHERE x.kiralama_id = k.kiralama_id`;
 
   await db.islemGunlugu.create({ data: { personelId: personel[4].id, islem: "ORNEK_VERI", ayrinti: `Örnek veriler ${simdi.toISOString()} tarihine göre oluşturuldu.` } });
   return { araclar: araclar.length, musteriler: musteriler.length, siniflar: siniflar.map((s) => sinifAd.get(s.id)), personel: personel.length };

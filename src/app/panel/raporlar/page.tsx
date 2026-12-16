@@ -21,7 +21,7 @@ async function Rapor({ searchParams }: { searchParams: Promise<{ ay?: string; ye
   const sp = await searchParams;
   const simdi = new Date();
   const [yb, ab] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit" }).format(simdi).split("-").map(Number);
-  const [yil, ay] = sp.ay && /^\d{4}-\d{2}$/.test(sp.ay) ? sp.ay.split("-").map(Number) : [yb, ab];
+  const [yil, ay] = sp.ay && /^(20\d{2})-(0[1-9]|1[0-2])$/.test(sp.ay) ? sp.ay.split("-").map(Number) : [yb, ab];
   const { bas, bit } = ayAraligi(yil, ay);
   const ust = new Date(Math.min(bit.getTime(), simdi.getTime()));
   const onceki = ayAraligi(ay === 1 ? yil - 1 : yil, ay === 1 ? 12 : ay - 1);
@@ -46,12 +46,15 @@ async function Rapor({ searchParams }: { searchParams: Promise<{ ay?: string; ye
   const kanalToplam = kanallar.reduce((t, k) => t + k._count, 0);
   const g1 = gelir(odemeler), g0 = gelir(oncekiOdemeler);
   const aylar6 = Array.from({ length: 6 }, (_, i) => { const m = ((ay - 6 + i + 12) % 12) + 1; return { m, y: m > ay ? yil - 1 : yil }; });
-  const cezaAy = aylar6.map(({ m, y }) => {
+  const cezaAyTum = aylar6.map(({ m, y }) => {
     const { bas: b, bit: e } = ayAraligi(y, m);
     const ic = cezalar.filter((c) => c.tebligTarihi >= b && c.tebligTarihi < e);
-    return { ad: AYLAR[m - 1], yansitilan: ic.filter((c) => ["TAHSIL_EDILDI", "BILDIRILDI", "IPTAL_EDILDI"].includes(c.durum)).reduce((t, c) => t + Number(c.tutar), 0),
+    return { ad: AYLAR[m - 1], adet: ic.length, yansitilan: ic.filter((c) => ["TAHSIL_EDILDI", "BILDIRILDI", "IPTAL_EDILDI"].includes(c.durum)).reduce((t, c) => t + Number(c.tutar), 0),
       kalan: ic.filter((c) => c.durum === "FIRMADA_KALDI").reduce((t, c) => t + Number(c.tutar), 0) };
   });
+  // Kaydın başladığı aydan önceki boş aylar gösterilmez (örnek veride ilk aylar boş kalabiliyor).
+  const ilkDolu = cezaAyTum.findIndex((c) => c.adet > 0);
+  const cezaAy = ilkDolu < 0 ? [] : cezaAyTum.slice(ilkDolu);
   const enCok = Math.max(1, ...cezaAy.map((c) => Math.max(c.yansitilan, c.kalan)));
   const ayLink = (dy: number, dm: number) => { const d = new Date(Date.UTC(yil, ay - 1 + dm, 1)); return `/panel/raporlar?ay=${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
 
@@ -83,8 +86,9 @@ async function Rapor({ searchParams }: { searchParams: Promise<{ ay?: string; ye
         </section>
       </div>
       <section className="panel">
-        <header><h2>Ceza ve HGS tutarları</h2><span>Son 6 ay, tebliğ tarihine göre: kiracıya yönlendirilen ve firmada kalan</span></header>
+        <header><h2>Ceza ve HGS tutarları</h2><span>{`Son ${cezaAy.length || 6} ay`}, tebliğ tarihine göre: kiracıya yönlendirilen ve firmada kalan</span></header>
         <div className="ic">
+          {!cezaAy.length && <p style={{ fontSize: 13.5, color: "var(--gri)" }}>Bu dönemde ceza ya da HGS kaydı yok.</p>}
           {cezaAy.map((c) => (
             <div key={c.ad} style={{ display: "grid", gridTemplateColumns: "80px 1fr", gap: 10, alignItems: "center", padding: "3px 0" }}>
               <span style={{ fontSize: 13.5 }}>{c.ad}</span>

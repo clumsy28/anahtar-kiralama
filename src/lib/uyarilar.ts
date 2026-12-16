@@ -2,14 +2,14 @@ import "server-only";
 import { db } from "./db";
 import { BAKIM_TURU, tl } from "./etiketler";
 import { depozitoSonTarihi, itirazSonTarihi, yonetmelikUyarisi } from "./kurallar";
-import { GUN_MS, gunEkle, yaz } from "./zaman";
+import { gunEkle, kalanGun as gunFarki, yaz } from "./zaman";
 
 export type Uyari = { onem: number; renk: "kirmizi" | "sari" | "mavi"; baslik: string; ayrinti: string; href?: string };
 
 /** "Dikkat isteyenler" listesi: Bugün ekranı ve zamanlanmış görev (UC-21) aynı kuralları kullanır. */
 export async function uyarilariGetir(simdi = new Date()): Promise<Uyari[]> {
   const u: Uyari[] = [];
-  const kalanGun = (d: Date) => Math.ceil((d.getTime() - simdi.getTime()) / GUN_MS);
+  const kalanGun = (d: Date) => gunFarki(d, simdi);
   const buYil = Number(new Intl.DateTimeFormat("en", { timeZone: "Europe/Istanbul", year: "numeric" }).format(simdi));
 
   const cezalar = await db.ceza.findMany({ where: { tur: "TRAFIK", durum: "ESLESTIRILDI" }, include: { arac: true } });

@@ -19,15 +19,17 @@ export async function odemeyiSonuclandir(no: string, basarili: boolean) {
   const kapora = fiyatHesapla({ gunlukFiyat: Number(rz.sinif.gunlukFiyat), depozito: Number(rz.sinif.depozito), gunlukKmLimiti: rz.sinif.gunlukKmLimiti }, rz.alisZamani, rz.iadeZamani).kapora;
   const referans = `TEST-${Math.floor(100000 + Math.random() * 900000)}`;
   if (!basarili) {
-    await db.$transaction([
-      db.odeme.create({ data: { rezervasyonId: rz.id, tur: "KAPORA", tutar: kapora, yontem: "KART", posReferans: referans, durum: "BASARISIZ" } }),
-      db.rezervasyon.update({ where: { id: rz.id }, data: { durum: "IPTAL", iptalZamani: new Date(), iptalNedeni: "Ödeme alınamadı" } }),
-    ]);
+    await db.$transaction(async (tx) => {
+      const g = await tx.rezervasyon.updateMany({ where: { id: rz.id, durum: "BEKLEMEDE" }, data: { durum: "IPTAL", iptalZamani: new Date(), iptalNedeni: "Ödeme alınamadı" } });
+      if (g.count) await tx.odeme.create({ data: { rezervasyonId: rz.id, tur: "KAPORA", tutar: kapora, yontem: "KART", posReferans: referans, durum: "BASARISIZ" } });
+    });
     redirect(`/rezervasyon/${no}?odeme=basarisiz`);
   }
   await db.$transaction(async (tx) => {
+    // Ödeme düğmesine iki kez basılırsa kapora ikinci kez alınmasın: yalnızca hâlâ ödeme bekleyen kayıt onaylanır.
+    const g = await tx.rezervasyon.updateMany({ where: { id: rz.id, durum: "BEKLEMEDE" }, data: { durum: "ONAYLANDI" } });
+    if (g.count === 0) return;
     await tx.odeme.create({ data: { rezervasyonId: rz.id, tur: "KAPORA", tutar: kapora, yontem: "KART", posReferans: referans, durum: "BASARILI" } });
-    await tx.rezervasyon.update({ where: { id: rz.id }, data: { durum: "ONAYLANDI" } });
     await bildir(tx, {
       musteriId: rz.musteriId, telefon: rz.musteri.telefon, eposta: rz.musteri.eposta,
       konu: `Rezervasyonunuz onaylandı: ${no}`,

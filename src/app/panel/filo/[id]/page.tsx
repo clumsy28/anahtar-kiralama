@@ -6,12 +6,13 @@ import { ARAC_DURUMU, BAKIM_TURU, HASAR_TURU, REZERVASYON_DURUMU, tl } from "@/l
 import { trGunAnahtari, yaz } from "@/lib/zaman";
 import { kullaniciGetir, yetkiliMi } from "@/lib/yetki";
 import { aracDurumu, bakimEkle, hasarGuncelle } from "../islemler";
+import { kayitNo } from "@/lib/adres";
 
 async function Icerik({ params }: { params: Promise<{ id: string }> }) {
   const k = await kullaniciGetir();
   const { id } = await params;
   const a = await db.arac.findUnique({
-    where: { id: Number(id) },
+    where: { id: kayitNo(id) },
     include: { sinif: true, sube: true, bakimlar: { orderBy: { islemTarihi: "desc" } }, hasarlar: { orderBy: { tespitZamani: "desc" } },
       rezervasyonlar: { where: { durum: { in: ["ONAYLANDI", "KIRADA"] } }, include: { musteri: true }, orderBy: { alisZamani: "asc" }, take: 6 } },
   });

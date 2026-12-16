@@ -23,6 +23,7 @@ export function IadeFormu(p: {
       <input type="hidden" name="hasarlar" value={JSON.stringify(hasarlar)} />
       <input type="hidden" name="fotolar" value={JSON.stringify(fotolar)} />
       <input type="hidden" name="yakit" value={yakit} />
+      <input type="hidden" name="onizleme" value={p.simdiISO} />
       <div className="belge">
         <section className="kart">
           <h2>Hasar karşılaştırması</h2>

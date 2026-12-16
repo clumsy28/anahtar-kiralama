@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
-import { SAAT_MS } from "./zaman";
+import { SAAT_MS, trGunAnahtari } from "./zaman";
 
 type Istemci = PrismaClient | Prisma.TransactionClient;
 
@@ -80,14 +80,55 @@ export function yonetmelikUyarisi(a: { modelYili: number; km: number; yakitVites
 
 const HARF = "ACDEFGHJKLMNPQRTUVWXY34679";
 export function rezervasyonNoUret(alis: Date): string {
-  const yy = String(alis.getUTCFullYear()).slice(2);
+  const yy = trGunAnahtari(alis).slice(2, 4);
   let s = "";
   for (let i = 0; i < 5; i++) s += HARF[Math.floor(Math.random() * HARF.length)];
   return `A${yy}-${s}`;
 }
 
+/** Yılın son sözleşme numarasının bir fazlası (S26-00001, S26-00002 …). Sayı beş haneli tutulduğu için
+ *  metin sıralaması sayı sıralamasıyla aynıdır; kayıt sayısı yerine en büyük numara alındığından araya
+ *  boşluk düşse de aynı numara ikinci kez üretilmez. */
 export async function sozlesmeNoUret(c: Istemci, zaman: Date): Promise<string> {
-  const yy = String(zaman.getUTCFullYear()).slice(2);
-  const adet = await c.kiralama.count({ where: { sozlesmeNo: { startsWith: `S${yy}-` } } });
-  return `S${yy}-${String(adet + 1).padStart(5, "0")}`;
+  const yy = trGunAnahtari(zaman).slice(2, 4);
+  const son = await c.kiralama.findFirst({ where: { sozlesmeNo: { startsWith: `S${yy}-` } }, orderBy: { sozlesmeNo: "desc" }, select: { sozlesmeNo: true } });
+  const sira = son ? Number(son.sozlesmeNo.slice(4)) || 0 : 0;
+  return `S${yy}-${String(sira + 1).padStart(5, "0")}`;
+}
+
+/** Teslimden önce aracın gerçekten verilebilir olduğunu denetler: önceki kiracı aracı iade etmemişse,
+ *  araç bakımdaysa ya da aynı araç daha önce başlayan başka bir rezervasyona ayrılmışsa teslim yapılamaz.
+ *  Engel varsa personele gösterilecek açıklamayı döner. */
+export async function teslimEngeli(
+  c: Istemci,
+  rz: { id: number; aracId: number | null; alisZamani: Date; arac: { plaka: string; durum: string } | null },
+): Promise<string | null> {
+  if (!rz.aracId || !rz.arac) return "Rezervasyona araç atanmamış.";
+  if (rz.arac.durum === "BAKIMDA" || rz.arac.durum === "PASIF") {
+    return `${rz.arac.plaka} şu an ${rz.arac.durum === "BAKIMDA" ? "bakımda" : "kullanım dışı"}. Teslim için rezervasyona başka bir araç atayın.`;
+  }
+  const acik = await c.kiralama.findFirst({
+    where: { durum: "ACIK", rezervasyon: { aracId: rz.aracId, id: { not: rz.id } } },
+    include: { rezervasyon: { include: { musteri: true } } },
+  });
+  if (acik) {
+    return `${rz.arac.plaka} hâlâ önceki kiracıda (sözleşme ${acik.sozlesmeNo}, ${acik.rezervasyon.musteri.adUnvan}). Önce aracın iadesini alın ya da bu rezervasyona başka bir araç atayın.`;
+  }
+  const once = await c.rezervasyon.findFirst({
+    where: { aracId: rz.aracId, id: { not: rz.id }, durum: "ONAYLANDI", alisZamani: { lt: rz.alisZamani } },
+    orderBy: { alisZamani: "asc" },
+  });
+  if (once) {
+    return `${rz.arac.plaka} daha önce başlayan ${once.rezervasyonNo} numaralı rezervasyona ayrılmış ve o teslim henüz yapılmadı. Bu rezervasyona başka bir araç atayın ya da önceki rezervasyonu sonuçlandırın.`;
+  }
+  return null;
+}
+
+/** 30 dakika içinde ödemesi yapılmayan çevrim içi rezervasyonları iptal eder. Zamanlayıcı her sabah çalıştırır;
+ *  panel listeleri de açılırken çağırır ki süresi dolmuş kayıtlar "yaklaşan" görünmesin. */
+export async function beklemeSuresiDolanlariKapat(c: Istemci, simdi = new Date()) {
+  return c.rezervasyon.updateMany({
+    where: { durum: "BEKLEMEDE", olusturmaZamani: { lt: new Date(simdi.getTime() - BEKLEME_SURESI_MS) } },
+    data: { durum: "IPTAL", iptalZamani: simdi, iptalNedeni: "30 dakika içinde ödeme yapılmadı" },
+  });
 }

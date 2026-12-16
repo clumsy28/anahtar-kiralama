@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { bildir } from "@/lib/bildirim";
 import { db } from "@/lib/db";
 import { CEZA_TURU, tl } from "@/lib/etiketler";
-import { trTarihSaat, yaz } from "@/lib/zaman";
+import { tarihDegeri, trGunAnahtari, trTarihSaat, yaz } from "@/lib/zaman";
 import { gunlugeYaz, yetkiIste } from "@/lib/yetki";
 
 export type CezaFormDurumu = { hata?: string; alanlar?: Record<string, string> };
@@ -20,10 +20,13 @@ export async function cezaKaydet(_o: CezaFormDurumu, fd: FormData): Promise<Ceza
   if (!arac) return hata(`${plaka || "Bu"} plakalı bir araç filoda yok.`);
   const tur = v.tur as "TRAFIK" | "HGS_OGS" | "OTOPARK";
   if (!CEZA_TURU[tur]) return hata("Tür seçin.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.ihlalTarih ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(v.tebligTarih ?? "") || !/^(\d{2}:\d{2})?$/.test(v.ihlalSaat ?? "")) return hata("İhlal ve tebliğ tarihlerini girin.");
   const ihlal = trTarihSaat(v.ihlalTarih, v.ihlalSaat || "00:00");
-  const teblig = trTarihSaat(v.tebligTarih, "00:00");
+  // Tebliğ tarihi yalnızca gün olarak saklanır; İstanbul gece yarısı kullanılırsa veritabanına bir önceki gün yazılır.
+  const teblig = tarihDegeri(v.tebligTarih);
   if (Number.isNaN(ihlal.getTime()) || Number.isNaN(teblig.getTime())) return hata("İhlal ve tebliğ tarihlerini girin.");
   if (teblig < new Date(ihlal.getTime() - 24 * 3600_000)) return hata("Tebliğ tarihi ihlalden önce olamaz.");
+  if (ihlal.getTime() > Date.now() || v.tebligTarih > trGunAnahtari(new Date())) return hata("İhlal ve tebliğ tarihi bugünden sonra olamaz.");
   const tutar = Number(String(v.tutar).replace(/\./g, "").replace(",", "."));
   if (!(tutar > 0)) return hata("Tutarı girin.");
   if (tutar > 1_000_000) return hata("Tutar çok yüksek görünüyor; değeri kontrol edin.");
@@ -67,7 +70,7 @@ const IZINLI: Record<string, Gecis[]> = {
   KAYDEDILDI: ["FIRMADA_KALDI"],
 };
 
-/** Durum diyagramındaki (Şekil 11.10) geçişlere izin verilir, diğerleri reddedilir. */
+/** Durum diyagramındaki (Şekil 11.9) geçişlere izin verilir, diğerleri reddedilir. */
 export async function cezaDurumDegistir(cezaId: number, yeni: Gecis) {
   const k = await yetkiIste("OPERASYON");
   const c = await db.ceza.findUnique({ where: { id: cezaId }, include: { kiralama: { include: { rezervasyon: { include: { musteri: true } } } } } });

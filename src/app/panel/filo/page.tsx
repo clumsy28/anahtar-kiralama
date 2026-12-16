@@ -4,7 +4,7 @@ import { DurumEtiketi, Plaka, Yukleniyor } from "@/components/ortak";
 import { db } from "@/lib/db";
 import { ARAC_DURUMU } from "@/lib/etiketler";
 import { yonetmelikUyarisi } from "@/lib/kurallar";
-import { GUN_MS, yaz } from "@/lib/zaman";
+import { kalanGun, yaz } from "@/lib/zaman";
 import { kullaniciGetir } from "@/lib/yetki";
 import { aracDurumu } from "./islemler";
 
@@ -12,18 +12,20 @@ export const metadata = { title: "Filo ve bakım" };
 
 function Bitis({ d, simdi }: { d?: Date | null; simdi: Date }) {
   if (!d) return <>–</>;
-  const g = Math.ceil((d.getTime() - simdi.getTime()) / GUN_MS);
+  const g = kalanGun(d, simdi);
   const renk = g < 0 ? "var(--kirmizi)" : g <= 30 ? "#7A5300" : "inherit";
   return (
     <span style={{ color: renk, fontWeight: g <= 30 ? 700 : 400, whiteSpace: "nowrap" }}>
-      {yaz.kisa(d)}{g <= 30 && <small style={{ display: "block", fontSize: 12 }}>{g < 0 ? "süresi geçti" : `${g} gün kaldı`}</small>}
+      {yaz.kisaYil(d, simdi)}{g <= 30 && <small style={{ display: "block", fontSize: 12 }}>{g < 0 ? "süresi geçti" : `${g} gün kaldı`}</small>}
     </span>
   );
 }
 
 async function Liste({ searchParams }: { searchParams: Promise<{ durum?: string; sinif?: string }> }) {
   await kullaniciGetir();
-  const sp = await searchParams;
+  const ham = await searchParams;
+  // Adresle gelen filtreler yalnızca bilinen değerlerse kullanılır (elle yazılmış hatalı adres hata vermesin)
+  const sp = { durum: ham.durum && ham.durum in ARAC_DURUMU ? ham.durum : undefined, sinif: ham.sinif && /^\d{1,9}$/.test(ham.sinif) ? ham.sinif : undefined };
   const simdi = new Date();
   const buYil = Number(new Intl.DateTimeFormat("en", { timeZone: "Europe/Istanbul", year: "numeric" }).format(simdi));
   const [siniflar, araclar] = await Promise.all([

@@ -12,15 +12,16 @@ const GUN = 14;
 async function Plan({ searchParams }: { searchParams: Promise<{ sinif?: string; kaydir?: string }> }) {
   await kullaniciGetir();
   const sp = await searchParams;
-  const kaydir = Number(sp.kaydir ?? 0) || 0;
+  const kaydir = Math.max(-520, Math.min(520, Math.trunc(Number(sp.kaydir ?? 0)) || 0));
   const simdi = new Date();
   const bas = gunEkle(trGunBasi(simdi), -1 + kaydir), bit = gunEkle(bas, GUN);
   const siniflar = await db.aracSinifi.findMany({ orderBy: { siralama: "asc" } });
-  const sinifId = Number(sp.sinif ?? siniflar[0]?.id);
+  const istenen = Number(sp.sinif);
+  const sinifId = siniflar.some((s) => s.id === istenen) ? istenen : siniflar[0]?.id;
   const [araclar, atanmamis] = await Promise.all([
     db.arac.findMany({
       where: { sinifId, durum: { not: "PASIF" } },
-      include: { rezervasyonlar: { where: { alisZamani: { lt: bit }, iadeZamani: { gt: bas }, durum: { in: ["BEKLEMEDE", "ONAYLANDI", "KIRADA", "TAMAMLANDI"] } }, include: { musteri: true } } },
+      include: { rezervasyonlar: { where: { alisZamani: { lt: bit }, iadeZamani: { gt: bas }, durum: { in: ["BEKLEMEDE", "ONAYLANDI", "KIRADA", "TAMAMLANDI"] } }, include: { musteri: true, kiralama: { include: { formlar: { where: { tip: "IADE" } } } } } } },
       orderBy: { plaka: "asc" },
     }),
     db.rezervasyon.findMany({ where: { sinifId, aracId: null, durum: { in: ["ONAYLANDI", "BEKLEMEDE"] }, alisZamani: { lt: bit }, iadeZamani: { gt: bas } } }),
@@ -59,7 +60,10 @@ async function Plan({ searchParams }: { searchParams: Promise<{ sinif?: string; 
               <div className="plan-satir" style={cizgi}>
                 {simdi > bas && simdi < bit && <div className="plan-simdi" style={{ left: `${yuzde(simdi)}%` }} />}
                 {a.rezervasyonlar.map((r) => {
-                  const sol = yuzde(r.alisZamani), sag = yuzde(r.iadeZamani);
+                  // Erken dönen aracın çubuğu gerçek iade anında biter; geciken kiralama şu ana kadar uzar.
+                  const donus = r.kiralama?.formlar[0]?.zaman;
+                  const bitis = r.durum === "TAMAMLANDI" && donus ? donus : r.durum === "KIRADA" && r.iadeZamani < simdi ? simdi : r.iadeZamani;
+                  const sol = yuzde(r.alisZamani), sag = yuzde(bitis);
                   return (
                     <Link key={r.id} href={`/panel/rezervasyonlar/${r.id}`} className={`plan-cubuk ${r.durum}`}
                       style={{ left: `${sol}%`, width: `calc(${sag - sol}% - 2px)` }} title={`${r.rezervasyonNo}, ${r.musteri.adUnvan}, ${yaz.tarihSaat(r.alisZamani)} – ${yaz.tarihSaat(r.iadeZamani)}`}>
@@ -74,7 +78,7 @@ async function Plan({ searchParams }: { searchParams: Promise<{ sinif?: string; 
       </section>
       <p style={{ fontSize: 13, color: "var(--gri)" }}>
         Yeşil: kirada, mavi: onaylı, sarı: ödeme bekliyor, gri: tamamlandı. Kırmızı çizgi şu anı gösterir. Bir araca zaman aralığı çakışan
-        iki rezervasyon atanamaz; bu kural veritabanındaki dışlama kısıtıyla (rezervasyon_arac_cakisma_yok) güvenceye alınmıştır.
+        iki rezervasyon atanamaz; bu kural veritabanı düzeyinde de denetlenir.
       </p>
     </>
   );

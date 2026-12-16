@@ -2,7 +2,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Yukleniyor } from "@/components/ortak";
-import { aramaCoz } from "@/lib/arama";
+import { aramaCoz, subeDenetle } from "@/lib/arama";
 import { db } from "@/lib/db";
 import { maskele } from "@/lib/kimlik";
 import { aktifUye } from "@/lib/uyelik";
@@ -28,10 +28,11 @@ function Adimlar() {
 async function Icerik({ searchParams }: { searchParams: Sp }) {
   const sp = await searchParams;
   await io();
-  const { p, hata, ham } = aramaCoz(sp);
+  const { p, hata: aramaHatasi, ham } = aramaCoz(sp);
+  const hata = aramaHatasi ?? (p ? await subeDenetle(p) : null);
   const sinifId = Number(Array.isArray(sp.sinif) ? sp.sinif[0] : sp.sinif);
   const sinif = sinifId ? await db.aracSinifi.findUnique({ where: { id: sinifId } }) : null;
-  if (!p || !sinif) {
+  if (!p || !sinif || hata) {
     return <div className="sayfa-dar"><div className="hata-kutusu">{hata ?? "Araç sınıfı seçilmedi."}</div><p style={{ marginTop: 12 }}><Link href="/">Aramaya dön</Link></p></div>;
   }
   const [hizmetler, alisSube, iadeSube, u] = await Promise.all([

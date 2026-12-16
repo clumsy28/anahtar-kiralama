@@ -92,6 +92,8 @@ async function Icerik({ searchParams }: { searchParams: Sp }) {
                       <td>
                         {r.durum === "KIRADA" ? <Etiket renk="yesil">Teslim edildi</Etiket>
                           : !r.arac ? <Etiket renk="kirmizi">Atama gerekli</Etiket>
+                          : r.arac.durum === "KIRADA" ? <Etiket renk="sari">Araç dönmedi</Etiket>
+                          : r.arac.durum === "BAKIMDA" ? <Etiket renk="kirmizi">Araç bakımda</Etiket>
                           : gecikti ? <Etiket renk="sari">Müşteri bekleniyor</Etiket>
                           : <Etiket renk="mavi">Teslime hazır</Etiket>}
                       </td>

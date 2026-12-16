@@ -7,6 +7,7 @@ import { maskele } from "@/lib/kimlik";
 import { yaz } from "@/lib/zaman";
 import { kullaniciGetir } from "@/lib/yetki";
 import { YazdirDugmesi } from "./YazdirDugmesi";
+import { kayitNo } from "@/lib/adres";
 
 export const metadata = { title: "Kiralama sözleşmesi" };
 
@@ -15,7 +16,7 @@ async function Sozlesme({ params }: { params: Promise<{ id: string }> }) {
   await kullaniciGetir();
   const { id } = await params;
   const kir = await db.kiralama.findUnique({
-    where: { id: Number(id) },
+    where: { id: kayitNo(id) },
     include: { formlar: true, suruculer: { include: { surucu: true } }, rezervasyon: { include: { musteri: true, sinif: true, arac: true, alisSube: true, iadeSube: true, hizmetler: { include: { hizmet: true } } } } },
   });
   if (!kir) return <div className="hata-kutusu">Sözleşme bulunamadı.</div>;

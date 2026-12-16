@@ -5,18 +5,20 @@ import { db } from "@/lib/db";
 import { ARAC_DURUMU, KANAL, ODEME_TURU, REZERVASYON_DURUMU, tl } from "@/lib/etiketler";
 import { fiyatHesapla } from "@/lib/fiyat";
 import { maskele } from "@/lib/kimlik";
-import { atanabilirAraclar, gelmediSiniri } from "@/lib/kurallar";
+import { atanabilirAraclar, beklemeSuresiDolanlariKapat, gelmediSiniri } from "@/lib/kurallar";
 import { yaz } from "@/lib/zaman";
 import { kullaniciGetir } from "@/lib/yetki";
 import { aracAta, gelmediIsaretle, rezervasyonIptal } from "../islemler";
+import { kayitNo } from "@/lib/adres";
 
 type P = { params: Promise<{ id: string }>; searchParams: Promise<{ hata?: string }> };
 
 async function Icerik({ params, searchParams }: P) {
   await kullaniciGetir();
   const [{ id }, { hata }] = await Promise.all([params, searchParams]);
+  await beklemeSuresiDolanlariKapat(db);
   const rz = await db.rezervasyon.findUnique({
-    where: { id: Number(id) },
+    where: { id: kayitNo(id) },
     include: { musteri: true, surucu: true, sinif: true, arac: true, alisSube: true, iadeSube: true, kiralama: true, odemeler: { orderBy: { zaman: "asc" } }, hizmetler: { include: { hizmet: true } } },
   });
   if (!rz) return <div className="hata-kutusu">Rezervasyon bulunamadı.</div>;
