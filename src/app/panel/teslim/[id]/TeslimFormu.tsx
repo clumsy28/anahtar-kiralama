@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { FotoAlani, Kroki, YakitSecici, type Foto, type HasarNoktasi } from "@/components/belge";
-import { onayKoduGonder, teslimTamamla, type TeslimDurumu } from "./islemler";
+import { kabisTestBildirimi, onayKoduGonder, teslimTamamla, type TeslimDurumu } from "./islemler";
 
 export function TeslimFormu(p: { rezervasyonId: number; sonKm: number; mevcut: HasarNoktasi[]; kabisMetni: string; depozito: string; kalan: string }) {
   const [d, eylem, bekliyor] = useActionState<TeslimDurumu, FormData>(teslimTamamla.bind(null, p.rezervasyonId), {});
@@ -16,6 +16,8 @@ export function TeslimFormu(p: { rezervasyonId: number; sonKm: number; mevcut: H
   const [kopyalandi, setKopyalandi] = useState(false);
   const [kodDurumu, setKodDurumu] = useState<TeslimDurumu>({});
   const [kodGonderiliyor, baslat] = useTransition();
+  const [kabisHata, setKabisHata] = useState("");
+  const [kabisBekliyor, kabisBaslat] = useTransition();
   const kabisGecerli = /^[0-9A-Za-z-]{5,30}$/.test(kabis.trim());
   const hazir = kabisGecerli && kod.length === 6 && kimlik && provizyon;
 
@@ -41,14 +43,24 @@ export function TeslimFormu(p: { rezervasyonId: number; sonKm: number; mevcut: H
           </section>
           <section className="kart">
             <h2>KABİS bildirimi</h2>
-            <p className="ac">Bildirim yapılmadan teslim tamamlanamaz. Sürücü bilgilerini kopyalayıp KABİS ekranına yapıştırın, KABİS&apos;in verdiği bildirim numarasını aşağıya girin.</p>
+            <p className="ac">Bildirim yapılmadan teslim tamamlanamaz. Bildirim Emniyet&apos;in KABİS ekranında yapılır; buraya yalnızca KABİS&apos;in verdiği numara girilir.</p>
+            <ol className="kabis-adimlar">
+              <li><div><span>Sürücü bilgilerini kopyalayın, KABİS ekranına yapıştırıp bildirimi gönderin.</span>
+                <button type="button" className="dugme ikincil kucuk" onClick={async () => { await navigator.clipboard?.writeText(p.kabisMetni); setKopyalandi(true); }}>{kopyalandi ? "Kopyalandı" : "Bilgileri kopyala"}</button></div></li>
+              <li>KABİS&apos;in verdiği bildirim numarasını aşağıya girin.</li>
+            </ol>
             <div className={`alan${kabisGecerli ? "" : " zorunlu-bos"}`}>
               <label htmlFor="kabisNo">KABİS bildirim numarası</label>
-              <div style={{ display: "flex", gap: 8 }}>
+              <div className="kabis-satir">
                 <input id="kabisNo" name="kabisNo" value={kabis} maxLength={30} autoComplete="off" onChange={(e) => setKabis(e.target.value)} placeholder="Ör. 8845120" />
-                <button type="button" className="dugme ikincil kucuk" onClick={async () => { await navigator.clipboard?.writeText(p.kabisMetni); setKopyalandi(true); }}>{kopyalandi ? "Kopyalandı" : "Bilgileri kopyala"}</button>
+                <button type="button" className="dugme ikincil" disabled={kabisBekliyor}
+                  onClick={() => kabisBaslat(async () => { const r = await kabisTestBildirimi(p.rezervasyonId); setKabisHata(r.hata ?? ""); if (r.kabisNo) setKabis(r.kabisNo); })}>
+                  {kabisBekliyor ? "Bildiriliyor…" : "Test bildirimi yap"}</button>
               </div>
-              {kabis.trim() !== "" && !kabisGecerli && <span className="ipucu" style={{ color: "var(--kirmizi)" }}>Bildirim numarası 5–30 karakter olmalı; yalnızca rakam, harf ve tire içerebilir.</span>}
+              {kabis.trim() !== "" && !kabisGecerli
+                ? <span className="ipucu" style={{ color: "var(--kirmizi)" }}>Bu alana sürücü bilgilerini değil, KABİS&apos;in verdiği bildirim numarasını girin (5–30 karakter; rakam, harf ve tire).</span>
+                : <span className="ipucu">Prototipte KABİS&apos;e gerçekten bağlanılmaz; test bildirimi deneme amaçlı bir numara üretir.</span>}
+              {kabisHata && <span className="ipucu" style={{ color: "var(--kirmizi)" }}>{kabisHata}</span>}
             </div>
           </section>
           <section className="kart">

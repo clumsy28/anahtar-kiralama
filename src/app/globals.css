@@ -252,6 +252,10 @@ table.liste .sag { text-align: right; }
 .kart { background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
 .kart h2 { font-size: 17px; }
 .kart p.ac { font-size: 13.5px; color: var(--gri); }
+.kabis-adimlar { margin: 0; padding-left: 20px; font-size: 13.5px; display: grid; gap: 8px; }
+.kabis-adimlar li > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.kabis-satir { display: flex; gap: 8px; flex-wrap: wrap; }
+.kabis-satir input { flex: 1 1 170px; min-width: 0; }
 .kroki-duzen { display: grid; grid-template-columns: minmax(200px, 1fr) 220px; gap: 14px; align-items: start; }
 .kroki { position: relative; width: 100%; max-width: 300px; margin: 0 auto; cursor: crosshair; }
 .kroki svg { width: 100%; height: auto; display: block; }

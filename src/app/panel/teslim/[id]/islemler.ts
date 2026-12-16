@@ -1,5 +1,6 @@
 "use server";
 
+import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
 import { bildir } from "@/lib/bildirim";
 import { db } from "@/lib/db";
@@ -22,6 +23,14 @@ export async function onayKoduGonder(rezervasyonId: number): Promise<TeslimDurum
   await bildir(db, { musteriId: rz.musteriId, telefon: rz.musteri.telefon, konu: "Sözleşme onay kodu",
     icerik: `Anahtar Araç Kiralama sözleşme onay kodunuz: ${onayKodu("teslim", rz.id)}. Kodu yalnızca teslim sırasında personelimizle paylaşın.` });
   return { kodGonderildi: true };
+}
+
+/** Prototipte KABİS'e gerçekten bağlanılmaz; test bildirimi deneme amaçlı bir bildirim numarası üretir. */
+export async function kabisTestBildirimi(rezervasyonId: number): Promise<{ kabisNo?: string; hata?: string }> {
+  await kullaniciGetir();
+  const rz = await db.rezervasyon.findUnique({ where: { id: rezervasyonId }, select: { durum: true, aracId: true } });
+  if (!rz || rz.durum !== "ONAYLANDI" || !rz.aracId) return { hata: "Bu rezervasyon için bildirim yapılamaz (onaylı ve araç atanmış olmalı)." };
+  return { kabisNo: String(randomInt(10_000_000, 100_000_000)) };
 }
 
 /** UC-07 Aracı Teslim Et (UC-08 teslim belgesi ve UC-09 KABİS bildirimi dahil). */
