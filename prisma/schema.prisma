@@ -221,11 +221,15 @@ model Musteri {
   kvkkOnayZamani DateTime?   @map("kvkk_onay_zamani") @db.Timestamptz(6)
   kampanyaOnayi  Boolean     @default(false) @map("kampanya_onayi")
   kayitZamani    DateTime    @default(now()) @map("kayit_zamani") @db.Timestamptz(6)
+  // Web sitesi üyeliği: parola yalnızca bcrypt özeti olarak tutulur; üye olmayan müşteride boştur.
+  parolaOzeti    String?     @map("parola_ozeti") @db.VarChar(100)
+  uyelikZamani   DateTime?   @map("uyelik_zamani") @db.Timestamptz(6)
 
   suruculer      Surucu[]
   rezervasyonlar Rezervasyon[]
   bildirimler    Bildirim[]
 
+  @@index([eposta])
   @@map("musteri")
 }
 

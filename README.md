@@ -5,13 +5,17 @@ Nişantaşı Üniversitesi EYON203 Sistem Analizi ve Tasarımı dersi final proj
 Ödeme adımı test amaçlıdır, SMS ve e-postalar gönderilmez ("Giden iletiler" ekranında listelenir).
 
 **Canlı prototip:** https://anahtar-kiralama.vercel.app (Vercel, veritabanı Neon PostgreSQL, Frankfurt).
-Personel paneline `danisman@anahtar.test`, `operasyon@anahtar.test` veya `yonetici@anahtar.test`
-hesabıyla, `Anahtar2027` parolasıyla girilebilir.
+Müşteri hesabı için `musteri@anahtar.test`, personel paneli için `danisman@anahtar.test`,
+`operasyon@anahtar.test` veya `yonetici@anahtar.test` hesabıyla, `Anahtar2027` parolasıyla girilebilir.
 
 ## Neler var
 
 - **Müşteri sitesi:** araç arama, sınıf bazlı müsaitlik ve fiyat, sürücü bilgileri ve ek hizmetler,
-  test ödemesi, rezervasyonu görüntüleme ve iptal.
+  test ödemesi; araç sınıfları, şubeler ve sık sorulan sorular sayfaları.
+- **Müşteri hesabı:** üye olma ve giriş, "Rezervasyonlarım" (yaklaşan, geçmiş, iptal edilen),
+  rezervasyon ayrıntısı ve iptal, bilgileri ve parolayı değiştirme. Üye olarak rezervasyon yapan
+  müşterinin bilgileri forma kendiliğinden gelir. Üye olmayan müşteri rezervasyonunu numarası ve
+  soyadıyla sorgulayıp iptal edebilir.
 - **Şube paneli:** günün teslim ve iade listesi, araç ataması, taşıt teslim belgesi (hasar krokisi,
   fotoğraf, KABİS numarası, SMS kodlu sözleşme onayı), taşıt iade belgesi ve ek ücret hesabı,
   yazdırılabilir sözleşme, depozito provizyonunun kaldırılması.
@@ -42,6 +46,7 @@ Parola hepsi için `Anahtar2027`.
 
 | E-posta | Rol |
 |---|---|
+| musteri@anahtar.test | Müşteri (web sitesi üyesi; giriş: /hesap/giris) |
 | danisman@anahtar.test | Şube danışmanı (Kozyatağı) |
 | vale@anahtar.test | Vale (Sabiha Gökçen) |
 | operasyon@anahtar.test | Operasyon sorumlusu |

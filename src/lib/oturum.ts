@@ -24,7 +24,35 @@ export async function oturumDogrula(jeton: string | undefined): Promise<OturumVe
   if (!jeton) return null;
   try {
     const { payload } = await jwtVerify(jeton, gizli(), { algorithms: ["HS256"] });
-    return { personelId: Number(payload.personelId), rol: String(payload.rol), ad: String(payload.ad) };
+    // Müşteri jetonu personel paneline girmek için kullanılamaz.
+    if (typeof payload.personelId !== "number" || payload.aud) return null;
+    return { personelId: payload.personelId, rol: String(payload.rol), ad: String(payload.ad) };
+  } catch {
+    return null;
+  }
+}
+
+// Müşteri (web sitesi üyesi) oturumu: aynı anahtarla imzalanır ama "musteri" hedef kitlesiyle ayrılır.
+export const MUSTERI_CEREZI = "akys_musteri";
+export const MUSTERI_SURESI_SN = 30 * 24 * 60 * 60;
+
+export type MusteriOturumu = { musteriId: number; ad: string };
+
+export async function musteriImzala(v: MusteriOturumu): Promise<string> {
+  return new SignJWT({ ...v })
+    .setProtectedHeader({ alg: "HS256" })
+    .setAudience("musteri")
+    .setIssuedAt()
+    .setExpirationTime(`${MUSTERI_SURESI_SN}s`)
+    .sign(gizli());
+}
+
+export async function musteriDogrula(jeton: string | undefined): Promise<MusteriOturumu | null> {
+  if (!jeton) return null;
+  try {
+    const { payload } = await jwtVerify(jeton, gizli(), { algorithms: ["HS256"], audience: "musteri" });
+    if (typeof payload.musteriId !== "number") return null;
+    return { musteriId: payload.musteriId, ad: String(payload.ad) };
   } catch {
     return null;
   }

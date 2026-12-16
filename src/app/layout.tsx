@@ -6,8 +6,7 @@ const overpass = Overpass({ subsets: ["latin", "latin-ext"], weight: ["400", "50
 
 export const metadata: Metadata = {
   title: { default: "Anahtar Araç Kiralama", template: "%s | Anahtar Araç Kiralama" },
-  description:
-    "Anahtar Kiralama Yönetim Sistemi (AKYS) – Sistem Analizi ve Tasarımı dersi için hazırlanmış prototip. Gerçek bir işletmeye ait değildir.",
+  description: "Kozyatağı, Ataşehir ve Sabiha Gökçen Havalimanı'nda günlük ve uzun süreli araç kiralama.",
   robots: { index: false, follow: false },
 };
 

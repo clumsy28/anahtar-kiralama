@@ -264,6 +264,26 @@ export async function ornekVeriOlustur(db: PrismaClient, simdi = new Date()) {
     await db.rezervasyon.create({ data: { rezervasyonNo: "A26-WEB01", musteriId: m.id, surucuId: surucu.id, sinifId: siniflar[1].id, alisSubeId: saw.id, iadeSubeId: saw.id, alisZamani: alis, iadeZamani: new Date(alis.getTime() + 4 * GUN_MS), kanal: "WEB", tutar: 8200, durum: "BEKLEMEDE", olusturmaZamani: new Date(simdi.getTime() - 5 * 60_000) } });
   }
 
+  // ---------------------------------------------------------------- web sitesi üyeleri
+  // Bireysel müşterilerin yaklaşık üçte biri üyedir. Deneme hesabı (musteri@anahtar.test), hem geçmiş hem de
+  // yaklaşan rezervasyonu olan ilk bireysel müşteriye verilir; böylece "Rezervasyonlarım" sayfası boş görünmez.
+  const bireysel = musteriler.filter(({ m }) => m.tur === "BIREYSEL" && !m.karaListe).map(({ m }) => m);
+  // Aday müşterilerden en az rezervasyonu olan seçilir (bir bireysel müşteri için gerçekçi bir geçmiş).
+  let deneme: (typeof bireysel)[number] | undefined, enAz = Infinity;
+  for (const m of bireysel) {
+    const [gecmis, yaklasan, toplam] = await Promise.all([
+      db.rezervasyon.count({ where: { musteriId: m.id, durum: "TAMAMLANDI" } }),
+      db.rezervasyon.count({ where: { musteriId: m.id, durum: "ONAYLANDI", alisZamani: { gt: simdi } } }),
+      db.rezervasyon.count({ where: { musteriId: m.id } }),
+    ]);
+    if (gecmis > 0 && yaklasan > 0 && toplam < enAz) { deneme = m; enAz = toplam; }
+  }
+  for (const [i, m] of bireysel.entries()) {
+    const denemeMi = m.id === deneme?.id;
+    if (!denemeMi && i % 3 !== 0) continue;
+    await db.musteri.update({ where: { id: m.id }, data: { parolaOzeti: ozet, uyelikZamani: m.kayitZamani, ...(denemeMi ? { eposta: "musteri@anahtar.test" } : {}) } });
+  }
+
   // ---------------------------------------------------------------- cezalar
   const gecmisKir = kiralamaKayitlari.filter((k) => k.iade.getTime() < simdi.getTime() - 5 * GUN_MS);
   const cezaOlustur = async (k: (typeof gecmisKir)[number], p: { tur: "TRAFIK" | "HGS_OGS" | "OTOPARK"; durum: string; tutar: number; tebligGunOnce: number; aciklama: string; tahsil?: boolean }) => {

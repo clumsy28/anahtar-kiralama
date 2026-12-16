@@ -5,8 +5,9 @@ import { z } from "zod";
 import { aramaCoz } from "@/lib/arama";
 import { db } from "@/lib/db";
 import { fiyatHesapla } from "@/lib/fiyat";
-import { kimlikOzeti, kimlikSifrele, normalleKimlik, tcknGecerliMi } from "@/lib/kimlik";
+import { kimlikCoz, kimlikOzeti, kimlikSifrele, normalleKimlik, tcknGecerliMi } from "@/lib/kimlik";
 import { musaitAdet, rezervasyonNoUret } from "@/lib/kurallar";
+import { aktifUye } from "@/lib/uyelik";
 import { yilFarki } from "@/lib/zaman";
 
 export type FormDurumu = { hata?: string; alanlar?: Record<string, string> };
@@ -14,7 +15,8 @@ export type FormDurumu = { hata?: string; alanlar?: Record<string, string> };
 const Sema = z.object({
   sinif: z.coerce.number().int().positive(),
   adSoyad: z.string().trim().min(5, "Ad soyad en az 5 karakter olmalı.").max(80),
-  kimlik: z.string().trim().min(6, "Kimlik / pasaport numarasını girin.").max(20),
+  // Üye kendi adına kiralıyorsa boş bırakabilir; hesabındaki kimlik numarası kullanılır.
+  kimlik: z.string().trim().max(20),
   dogumTarihi: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Doğum tarihini girin."),
   ehliyetTarihi: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ehliyet veriliş tarihini girin."),
   ehliyetNo: z.string().trim().min(4, "Ehliyet numarasını girin.").max(20),
@@ -32,19 +34,27 @@ export async function rezervasyonOlustur(_onceki: FormDurumu, fd: FormData): Pro
   const sonuc = Sema.safeParse(ham);
   if (!sonuc.success) return { hata: sonuc.error.issues[0]?.message, alanlar: ham };
   const v = sonuc.data;
-  if (!tcknGecerliMi(v.kimlik)) return { hata: "T.C. kimlik numarası geçerli görünmüyor. Yabancı uyruklu müşteriler pasaport numarası girebilir.", alanlar: ham };
+  const u = await aktifUye();
+  const uyeKaydi = u ? await db.musteri.findUnique({ where: { id: u.id } }) : null;
+  const kimlik = v.kimlik || (uyeKaydi ? kimlikCoz(uyeKaydi.kimlikVergiNo) : "");
+  if (kimlik.length < 6) return { hata: "Kimlik / pasaport numarasını girin.", alanlar: ham };
+  if (!tcknGecerliMi(kimlik)) return { hata: "T.C. kimlik numarası geçerli görünmüyor. Yabancı uyruklu müşteriler pasaport numarası girebilir.", alanlar: ham };
 
-  const sinif = await db.aracSinifi.findUnique({ where: { id: v.sinif } });
+  const [sinif, subeSayisi] = await Promise.all([
+    db.aracSinifi.findUnique({ where: { id: v.sinif } }),
+    db.sube.count({ where: { id: { in: [p.alisSube, p.iadeSube] } } }),
+  ]);
   if (!sinif) return { hata: "Araç sınıfı bulunamadı.", alanlar: ham };
+  if (subeSayisi < (p.alisSube === p.iadeSube ? 1 : 2)) return { hata: "Alış veya iade noktası bulunamadı. Lütfen aramayı yeniden yapın.", alanlar: ham };
 
   // İG-04: yaş, ehliyet yılı ve kara liste kontrolü (rezervasyon anında)
   const dogum = new Date(`${v.dogumTarihi}T00:00:00Z`), ehliyet = new Date(`${v.ehliyetTarihi}T00:00:00Z`);
   const yas = yilFarki(dogum, p.alis), ehliyetYili = yilFarki(ehliyet, p.alis);
   if (yas < sinif.minYas) return { hata: `${sinif.ad} sınıfı için sürücünün en az ${sinif.minYas} yaşında olması gerekir (alış tarihinde ${yas}).`, alanlar: ham };
   if (ehliyetYili < sinif.minEhliyetYili) return { hata: `${sinif.ad} sınıfı için en az ${sinif.minEhliyetYili} yıllık ehliyet gerekir (alış tarihinde ${ehliyetYili} yıl).`, alanlar: ham };
-  const ozet = kimlikOzeti(v.kimlik);
+  const ozet = kimlikOzeti(kimlik);
   const mevcut = await db.musteri.findUnique({ where: { kimlikOzeti: ozet } });
-  if (mevcut?.karaListe) return { hata: "Bu kimlik bilgisiyle çevrim içi rezervasyon yapılamıyor. Lütfen şubemizi arayın.", alanlar: ham };
+  if (mevcut?.karaListe || uyeKaydi?.karaListe) return { hata: "Bu kimlik bilgisiyle çevrim içi rezervasyon yapılamıyor. Lütfen şubemizi arayın.", alanlar: ham };
 
   const hizmetler = await db.ekHizmet.findMany();
   const secilen = hizmetler.filter((h) => fd.get(`hizmet_${h.id}`) === "on");
@@ -62,15 +72,19 @@ export async function rezervasyonOlustur(_onceki: FormDurumu, fd: FormData): Pro
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${sinif.id})`;
       const m = await musaitAdet(tx, sinif.id, p.alis, p.iade);
       if (m.musait <= 0) throw new Error("DOLU");
-      const musteri = mevcut
-        ? await tx.musteri.update({ where: { id: mevcut.id }, data: { telefon, eposta: v.eposta, adres: v.adres, kvkkOnayZamani: new Date(), kampanyaOnayi: v.kampanya === "on" } })
+      // Giriş yapmış üyede kiracı üyenin kendisidir; sürücü başka biri olabilir. Üyenin giriş e-postası buradan değişmez.
+      const kiraci = uyeKaydi ?? mevcut;
+      const musteri = kiraci
+        ? await tx.musteri.update({ where: { id: kiraci.id }, data: {
+            telefon, ...(kiraci.parolaOzeti ? {} : { eposta: v.eposta }), adres: v.adres, kvkkOnayZamani: new Date(), kampanyaOnayi: v.kampanya === "on",
+          } })
         : await tx.musteri.create({ data: {
-            tur: "BIREYSEL", adUnvan: v.adSoyad, kimlikVergiNo: kimlikSifrele(v.kimlik), kimlikOzeti: ozet,
-            kimlikSon4: normalleKimlik(v.kimlik).slice(-4), telefon, eposta: v.eposta, adres: v.adres,
+            tur: "BIREYSEL", adUnvan: v.adSoyad, kimlikVergiNo: kimlikSifrele(kimlik), kimlikOzeti: ozet,
+            kimlikSon4: normalleKimlik(kimlik).slice(-4), telefon, eposta: v.eposta, adres: v.adres,
             kvkkOnayZamani: new Date(), kampanyaOnayi: v.kampanya === "on",
           } });
       const surucu = await tx.surucu.create({ data: {
-        musteriId: musteri.id, adSoyad: v.adSoyad, kimlikNo: kimlikSifrele(v.kimlik), dogumTarihi: dogum,
+        musteriId: musteri.id, adSoyad: v.adSoyad, kimlikNo: kimlikSifrele(kimlik), dogumTarihi: dogum,
         ehliyetNo: v.ehliyetNo, ehliyetTarihi: ehliyet,
       } });
       for (let deneme = 0; deneme < 5; deneme++) {

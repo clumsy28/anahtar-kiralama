@@ -5,6 +5,7 @@ import { fiyatHesapla } from "@/lib/fiyat";
 import { rezervasyonOlustur, type FormDurumu } from "./islemler";
 
 type Hizmet = { id: number; ad: string; aciklama: string; fiyat: number; ucretTipi: "GUNLUK" | "TEK_SEFER" };
+type Uye = { adSoyad: string; kimlikMaske: string; telefon: string; eposta: string; adres: string; dogumTarihi: string; ehliyetTarihi: string; ehliyetNo: string; kampanya: boolean };
 type Sinif = { id: number; ad: string; ornekler: string; ozellikler: string; gunlukFiyat: number; depozito: number; gunlukKmLimiti: number; minYas: number; minEhliyetYili: number };
 
 const tl = (x: number) => `${Math.round(x).toLocaleString("tr-TR")} TL`;
@@ -20,10 +21,12 @@ function yasHesapla(tarih: string, referans: Date) {
 
 export function RezervasyonFormu(p: {
   sinif: Sinif; hizmetler: Hizmet[]; arama: Record<string, string>; alisISO: string; iadeISO: string;
-  alisYazi: string; iadeYazi: string; alisSube: string; iadeSube: string;
+  alisYazi: string; iadeYazi: string; alisSube: string; iadeSube: string; uye: Uye | null; buSayfa: string;
 }) {
   const [durum, eylem, bekliyor] = useActionState<FormDurumu, FormData>(rezervasyonOlustur, {});
-  const a = durum.alanlar ?? {};
+  const u = p.uye;
+  // Form hata ile geri döndüyse girilenler, yoksa üyenin kayıtlı bilgileri gösterilir.
+  const a: Record<string, string> = durum.alanlar ?? (u ? { adSoyad: u.adSoyad, telefon: u.telefon, eposta: u.eposta, adres: u.adres, dogumTarihi: u.dogumTarihi, ehliyetTarihi: u.ehliyetTarihi, ehliyetNo: u.ehliyetNo, kampanya: u.kampanya ? "on" : "" } : {});
   const [secili, setSecili] = useState<Record<number, boolean>>(() =>
     Object.fromEntries(p.hizmetler.map((h) => [h.id, a[`hizmet_${h.id}`] === "on"])));
   const [dogum, setDogum] = useState(a.dogumTarihi ?? "");
@@ -40,11 +43,14 @@ export function RezervasyonFormu(p: {
       <div className="form-yigin">
         <section className="blok">
           <h2>Aracı kim kullanacak?</h2>
-          <p className="uyari-kutusu" style={{ marginTop: 10 }}>Bu site bir ders prototipidir. Lütfen gerçek kimlik, telefon ve adres bilgilerinizi girmeyin; algoritmaya uygun örnek bir T.C. kimlik numarası (ör. 10000000146) kullanabilirsiniz.</p>
+          {u
+            ? <p className="bilgi-kutusu" style={{ marginBottom: 14 }}>Bilgileriniz hesabınızdan getirildi. Aracı başka biri kullanacaksa sürücü bilgilerini onunkilerle değiştirin.</p>
+            : <p className="bilgi-kutusu" style={{ marginBottom: 14 }}>Üye misiniz? <a href={`/hesap/giris?sonra=${encodeURIComponent(p.buSayfa)}`}>Giriş yapın</a>, bilgileriniz forma kendiliğinden gelsin.</p>}
           <div className="izgara2">
             <div className="alan"><label htmlFor="adSoyad">Ad soyad</label><input id="adSoyad" name="adSoyad" defaultValue={a.adSoyad} autoComplete="name" required /></div>
-            <div className="alan"><label htmlFor="kimlik">T.C. kimlik no / pasaport no</label><input id="kimlik" name="kimlik" defaultValue={a.kimlik} inputMode="text" autoComplete="off" required />
-              <span className="ipucu">Şifreli saklanır; ekranlarda yalnızca son 4 hanesi görünür.</span></div>
+            <div className="alan"><label htmlFor="kimlik">T.C. kimlik no / pasaport no</label><input id="kimlik" name="kimlik" defaultValue={a.kimlik} inputMode="text" autoComplete="off"
+              required={!u} placeholder={u ? `Hesabınızdaki: ${u.kimlikMaske}` : undefined} />
+              <span className="ipucu">{u ? "Kendiniz için boş bırakın; başka bir sürücü için onun numarasını yazın." : "Şifreli saklanır; ekranlarda yalnızca son 4 hanesi görünür. Deneme için 10000000146 kullanabilirsiniz."}</span></div>
             <div className="alan"><label htmlFor="dogumTarihi">Doğum tarihi</label><input id="dogumTarihi" type="date" name="dogumTarihi" value={dogum} onChange={(e) => setDogum(e.target.value)} required />
               {yas !== null && <span className={`ipucu ${yas >= p.sinif.minYas ? "iyi" : "kotu"}`}>Alış tarihinde {yas} yaşında; {p.sinif.ad} için en az {p.sinif.minYas} gerekir.</span>}</div>
             <div className="alan"><label htmlFor="ehliyetTarihi">Ehliyet veriliş tarihi</label><input id="ehliyetTarihi" type="date" name="ehliyetTarihi" value={ehliyet} onChange={(e) => setEhliyet(e.target.value)} required />
@@ -52,7 +58,8 @@ export function RezervasyonFormu(p: {
             <div className="alan"><label htmlFor="ehliyetNo">Ehliyet no</label><input id="ehliyetNo" name="ehliyetNo" defaultValue={a.ehliyetNo} required /></div>
             <div className="alan"><label htmlFor="telefon">Cep telefonu</label><input id="telefon" name="telefon" type="tel" defaultValue={a.telefon} placeholder="05xx xxx xx xx" autoComplete="tel" required />
               <span className="ipucu">Rezervasyon formu ve sözleşme onay kodu bu numaraya gelir.</span></div>
-            <div className="alan"><label htmlFor="eposta">E-posta</label><input id="eposta" name="eposta" type="email" defaultValue={a.eposta} autoComplete="email" required /></div>
+            <div className="alan"><label htmlFor="eposta">E-posta</label><input id="eposta" name="eposta" type="email" defaultValue={a.eposta} autoComplete="email" required readOnly={!!u} />
+              {u && <span className="ipucu">Hesap e-postanız; Bilgilerim sayfasından değiştirebilirsiniz.</span>}</div>
             <div className="alan"><label htmlFor="adres">Tebligat adresi</label><input id="adres" name="adres" defaultValue={a.adres} autoComplete="street-address" required /></div>
           </div>
         </section>

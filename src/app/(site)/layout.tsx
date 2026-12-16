@@ -1,39 +1,40 @@
 import Link from "next/link";
-import { Logo } from "@/components/ortak";
+import { LogoIsaret } from "@/components/ortak";
+import { SiteUst } from "@/components/SiteUst";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <header className="site-ust">
-        <Logo alt="Araç Kiralama, Anadolu Yakası" />
-        <nav aria-label="Ana menü">
-          <Link href="/#ara">Araç ara</Link>
-          <Link href="/kosullar">Kiralama koşulları</Link>
-          <Link href="/rezervasyonum">Rezervasyonum</Link>
-          <Link href="/kimlik">Kurumsal kimlik</Link>
-        </nav>
-        <Link href="/giris" className="tel">Personel girişi</Link>
-      </header>
+      <SiteUst />
       <main className="site-govde">{children}</main>
       <footer className="site-alt">
-        <div>
-          <strong>Anahtar Araç Kiralama</strong>
-          Kozyatağı, Ataşehir ve Sabiha Gökçen Havalimanı.<br />Fiyatlara kasko ve zorunlu trafik sigortası dahildir.
+        <div className="alt-marka">
+          <LogoIsaret boyut={34} />
+          <p>Kozyatağı, Ataşehir ve Sabiha Gökçen Havalimanı&apos;nda günlük ve uzun süreli araç kiralama. Fiyatlara kasko ve zorunlu trafik sigortası dahildir.</p>
         </div>
         <div>
-          <strong>Bilgi</strong>
-          <Link href="/kosullar">Kiralama koşulları</Link><br />
-          <Link href="/aydinlatma">Kişisel verilerin işlenmesi (aydınlatma metni)</Link>
+          <strong>Kiralama</strong>
+          <Link href="/#ara">Araç kirala</Link>
+          <Link href="/araclar">Araçlarımız</Link>
+          <Link href="/subeler">Şubeler</Link>
         </div>
         <div>
-          <strong>Müşteri</strong>
-          <Link href="/rezervasyonum">Rezervasyonu görüntüle veya iptal et</Link>
+          <strong>Yardım</strong>
+          <Link href="/sss">Sık sorulan sorular</Link>
+          <Link href="/kosullar">Kiralama koşulları</Link>
+          <Link href="/aydinlatma">Aydınlatma metni</Link>
         </div>
-        <p className="prototip-notu">
-          Bu site, Nişantaşı Üniversitesi EYON203 Sistem Analizi ve Tasarımı dersi kapsamında hazırlanmış bir prototiptir.
-          &quot;Anahtar Araç Kiralama&quot; kurgusal bir işletmedir; sitedeki fiyatlar, araçlar ve kişiler örnek veridir.
-          Ödeme adımı test amaçlıdır, gerçek bir ödeme alınmaz.
-        </p>
+        <div>
+          <strong>Hesabım</strong>
+          <Link href="/hesap">Rezervasyonlarım</Link>
+          <Link href="/rezervasyon-sorgula">Rezervasyon sorgula</Link>
+          <Link href="/hesap/uye-ol">Üye ol</Link>
+        </div>
+        <div className="alt-serit">
+          <span>© 2026 Anahtar Araç Kiralama</span>
+          <span className="prototip-notu">Ders projesi için hazırlanmış örnek bir sitedir; işletme kurgusaldır ve gerçek ödeme alınmaz.</span>
+          <Link href="/giris">Personel girişi</Link>
+        </div>
       </footer>
     </>
   );

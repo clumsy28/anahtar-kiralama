@@ -4,13 +4,17 @@ import { DurumEtiketi, Yukleniyor } from "@/components/ortak";
 import { db } from "@/lib/db";
 import { REZERVASYON_DURUMU, tl } from "@/lib/etiketler";
 import { fiyatHesapla } from "@/lib/fiyat";
+import { aktifUye } from "@/lib/uyelik";
 import { yaz } from "@/lib/zaman";
 
 export const metadata = { title: "Rezervasyon" };
 
 async function Icerik({ params, searchParams }: { params: Promise<{ no: string }>; searchParams: Promise<{ odeme?: string }> }) {
   const [{ no }, { odeme }] = await Promise.all([params, searchParams]);
-  const rz = await db.rezervasyon.findUnique({ where: { rezervasyonNo: no }, include: { sinif: true, alisSube: true, iadeSube: true, hizmetler: { include: { hizmet: true } } } });
+  const [rz, u] = await Promise.all([
+    db.rezervasyon.findUnique({ where: { rezervasyonNo: no }, include: { sinif: true, alisSube: true, iadeSube: true, hizmetler: { include: { hizmet: true } } } }),
+    aktifUye(),
+  ]);
   if (!rz) return <div className="hata-kutusu">Rezervasyon bulunamadı.</div>;
   const f = fiyatHesapla({ gunlukFiyat: Number(rz.sinif.gunlukFiyat), depozito: Number(rz.sinif.depozito), gunlukKmLimiti: rz.sinif.gunlukKmLimiti }, rz.alisZamani, rz.iadeZamani);
   return (
@@ -31,9 +35,17 @@ async function Icerik({ params, searchParams }: { params: Promise<{ no: string }
         </div>
       </div>
       <p style={{ marginTop: 16, fontSize: 14 }}>
-        Teslimde kimliğinizi ve ehliyetinizi yanınızda bulundurun. Rezervasyonu görüntülemek veya iptal etmek için{" "}
-        <Link href={`/rezervasyonum?no=${rz.rezervasyonNo}`}>Rezervasyonum</Link> sayfasını kullanabilirsiniz.
+        Teslimde kimliğinizi, ehliyetinizi ve depozito için kredi kartınızı yanınızda bulundurun.{" "}
+        {u && rz.musteriId === u.id
+          ? <>Rezervasyonunuzu <Link href={`/hesap/rezervasyon/${rz.rezervasyonNo}`}>Hesabım &gt; Rezervasyonlarım</Link> sayfasından görüntüleyip iptal edebilirsiniz.</>
+          : <>Rezervasyonunuzu <Link href={`/rezervasyon-sorgula?no=${rz.rezervasyonNo}`}>Rezervasyon sorgula</Link> sayfasından numaranız ve soyadınızla görüntüleyip iptal edebilirsiniz.</>}
       </p>
+      {!u && (
+        <div className="uyelik-bandi kucuk">
+          <p>Üye olursanız bu rezervasyon ve sonrakiler hesabınızda görünür; bir dahaki sefere formu yeniden doldurmazsınız. Rezervasyonda kullandığınız kimlik numarası ve e-postayla üye olmanız yeterli.</p>
+          <Link className="dugme" href="/hesap/uye-ol">Üye ol</Link>
+        </div>
+      )}
     </>
   );
 }

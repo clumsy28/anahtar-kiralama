@@ -57,7 +57,10 @@ async function Icerik({ params, searchParams }: P) {
         <section className="panel">
           <header><h2>Müşteri ve sürücü</h2></header>
           <div className="ic bilgi-izgara">
-            <div><b>Müşteri</b>{rz.musteri.adUnvan}{rz.musteri.karaListe && <><br /><span className="etiket kirmizi">Kara liste</span></>}</div>
+            <div><b>Müşteri</b>{rz.musteri.adUnvan}
+              {(rz.musteri.parolaOzeti || rz.musteri.karaListe) && <br />}
+              {rz.musteri.parolaOzeti && <span className="etiket mavi">Web sitesi üyesi</span>}{" "}
+              {rz.musteri.karaListe && <span className="etiket kirmizi">Kara liste</span>}</div>
             <div><b>Kimlik / vergi no</b>{maskele(rz.musteri.kimlikSon4)}</div>
             <div><b>Telefon</b>{rz.musteri.telefon}</div>
             <div><b>Sürücü</b>{rz.surucu?.adSoyad ?? "–"}</div>
